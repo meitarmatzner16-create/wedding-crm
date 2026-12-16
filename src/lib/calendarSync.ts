@@ -1,6 +1,7 @@
 // Reads the photographer's own Google Calendar into the couples (the backend calls it
 // on every app load and hourly). An event belongs to a couple when it has one of the
-// couple's phone numbers or email, or both first names in its title. What the event is
+// couple's phone numbers or email, or every word of the name in its title (both first
+// names, or one person's first and last name). What the event is
 // comes from its title:
 //   "וידוי"            -> confession call: the "לתאם שיחת וידוי" reminder is done
 //   "איפיון" / "אפיון"  -> design call: its date, and "לתאם שיחת איפיון" is done
@@ -35,8 +36,13 @@ export function findCouple(ev: CalEvent, couples: Couple[]): Couple | undefined 
   const mail = text.toLowerCase()
   const byMail = live.filter(c => c.email && mail.includes(c.email.toLowerCase()))
   if (byMail.length === 1) return byMail[0]
+  // every word of the name in the title: "דנה ויוסי" or one person's full name like "הדר דקל".
+  // At least two words, so a lone first name never matches.
   const w = words(ev.title)
-  const byName = live.filter(c => c.names[0].trim() && c.names[1].trim() && c.names.every(n => w.has(n.trim())))
+  const byName = live.filter(c => {
+    const parts = c.names.join(' ').split(/[^\p{L}'"-]+/u).filter(x => x.length >= 2)
+    return parts.length >= 2 && parts.every(x => w.has(x))
+  })
   return byName.length === 1 ? byName[0] : undefined
 }
 

@@ -25,6 +25,9 @@ describe('reading the photographer calendar', () => {
     expect(findCouple(ev('פגישה', d(3), { desc: 'maya@x.co' }), [a, b])?.id).toBe(b.id)
     expect(findCouple(ev('פגישת מכירה מאיה ועומר', d(3)), [a, b])?.id).toBe(b.id)
     expect(findCouple(ev('פגישה עם דנה', d(3)), [a, b])).toBeUndefined()
+    const h = couple({ names: ['הדר דקל', ''], phones: [] }) // one person, first and last name, as the sheet has it
+    expect(findCouple(ev('פגישת מכירה - הדר דקל', d(1)), [a, h])?.id).toBe(h.id)
+    expect(findCouple(ev('פגישה עם הדר', d(1)), [h])).toBeUndefined()
     const v = couple({ names: ['ורד', 'אבי'], phones: [] })
     expect(findCouple(ev('אבי וורד', d(3)), [v])?.id).toBe(v.id)
     expect(findCouple(ev('דנה ויוסי', d(3)), [a, couple()])).toBeUndefined() // two couples with these names
