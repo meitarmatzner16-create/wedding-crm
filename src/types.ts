@@ -17,6 +17,8 @@ export interface Msg {
   sent: boolean
 }
 
+export type CalKind = 'sales' | 'design' | 'confess'
+
 export interface RemState { done?: string; snooze?: string }
 
 export interface Couple {
@@ -57,6 +59,7 @@ export interface Couple {
   rem: Record<string, RemState>
   shot?: string          // source screenshot: data URL until saved, then a Drive link
   viaShot?: string       // YYYY-MM-DD when captured from a screenshot
+  cal?: Partial<Record<CalKind, { id: string; at: string }>> // dates read from the photographer's calendar
 }
 
 export interface Settings {

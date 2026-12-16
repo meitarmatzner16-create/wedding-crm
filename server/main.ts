@@ -4,7 +4,8 @@
 // Built by scripts/build-gas.mjs into apps-script/Code.js; the app itself is served by doGet.
 import type { Couple, Settings } from '../src/types'
 import { allReminders, coupleName, missingDate, sameCouple, SOURCES } from '../src/lib/model'
-import { daysFrom, fmt, hoursSince, key, today } from '../src/lib/dates'
+import { addDays, daysFrom, fmt, hoursSince, key, today } from '../src/lib/dates'
+import { applyCalendar, type CalEvent } from '../src/lib/calendarSync'
 import { fromRow, H, STATUSES, toRow, type Row } from '../src/lib/rowmap'
 import { DEFAULT_SETTINGS } from '../src/lib/seed'
 import { EXTRACT_SCHEMA, extractPrompt, type Extracted } from '../src/lib/extractSchema'
@@ -142,7 +143,7 @@ function storeImages(c: Couple, originals: string[]) {
 
 export function api_load() {
   const s = loadSettings()
-  return JSON.stringify({ couples: withLock(() => loadAll(s)).couples, settings: s })
+  return JSON.stringify({ couples: withLock(() => syncFromCalendar(s)).couples, settings: s })
 }
 
 /** Saves one couple. `originals`: full-size screenshots of the inquiry, saved to Drive. */
@@ -216,11 +217,43 @@ export function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL) // lets Google Sites embed it
 }
 
+// ---- Reading the photographer's own calendar --------------------------------
+
+/** Events of her main calendar from a month back to a year ahead (not the CRM calendar). */
+function readCalendar(): CalEvent[] {
+  const cal = CalendarApp.getDefaultCalendar()
+  return cal.getEvents(addDays(today(), -30), addDays(today(), 365))
+    .filter(e => !e.getTag('crm'))
+    .map(e => ({
+      id: e.getId(),
+      title: e.getTitle(),
+      desc: e.getDescription() || '',
+      start: key((e.isAllDayEvent() ? e.getAllDayStartDate() : e.getStartTime()) as unknown as Date),
+    }))
+}
+
+/** Loads the couples and writes back what the calendar changed. Call inside withLock. */
+function syncFromCalendar(s: Settings): Loaded {
+  const at = loadAll(s)
+  let events: CalEvent[] = []
+  try { events = readCalendar() } catch (e) { console.warn('calendar not read', e); return at }
+  for (const c of applyCalendar(at.couples, events)) {
+    writeCouple(c, s, at)
+    at.couples[at.couples.findIndex(x => x.id === c.id)] = c
+  }
+  return at
+}
+
+/** Hourly trigger (set by setup): keeps the sheet in step with the calendar even when the app is closed. */
+export function calendarSync() {
+  withLock(() => syncFromCalendar(loadSettings()))
+}
+
 // ---- Morning summary and the CRM calendar (daily trigger) ------------------
 
 export function dailySummary() {
   const s = loadSettings()
-  const couples = withLock(() => loadAll(s)).couples
+  const couples = withLock(() => syncFromCalendar(s)).couples
   const rems = allReminders(couples, s)
   syncCalendar(rems)
   const html = summaryHtml(couples, s, ScriptApp.getService().getUrl())
@@ -296,4 +329,6 @@ export function setup() {
   if (!CalendarApp.getCalendarsByName(CALENDAR).length) CalendarApp.createCalendar(CALENDAR)
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'dailySummary').forEach(t => ScriptApp.deleteTrigger(t))
   ScriptApp.newTrigger('dailySummary').timeBased().everyDays(1).atHour(7).inTimezone('Asia/Jerusalem').create()
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'calendarSync').forEach(t => ScriptApp.deleteTrigger(t))
+  ScriptApp.newTrigger('calendarSync').timeBased().everyHours(1).create()
 }

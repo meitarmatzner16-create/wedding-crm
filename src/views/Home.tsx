@@ -206,7 +206,7 @@ export default function Home() {
                       <td data-l="מקום">{[c.venue, c.city].filter(Boolean).join(', ') || '—'}</td>
                       <td data-l="ערוץ פנייה"><span className={'chip ch-' + c.source}>{SOURCES[c.source]}</span></td>
                       <td data-l="סטטוס"><span className={'status ' + (STATUS_CLS[c.stage] ?? '')}>{stageLabel(c.stage)}</span></td>
-                      <td data-l="שיחת מכירה">{c.sums.sales ? <span className="ok">סיכום קיים</span> : <span className="muted">—</span>}</td>
+                      <td data-l="שיחת מכירה">{c.sums.sales ? <span className="ok">סיכום קיים</span> : c.meetingAt && si(c.stage) <= si('meeting') ? <span className={c.meetingAt >= key(today()) ? 'warn-t' : ''}>פגישה {fmtShort(c.meetingAt)}</span> : <span className="muted">—</span>}</td>
                       <td data-l="חוזה">{c.contract.status === 'signed' ? <span className="ok">נחתם {fmtShort(c.contract.signedAt)}</span> : c.contract.status === 'sent' ? <span className="warn-t">נשלח {fmtShort(c.contract.sentAt)}</span> : CONTRACT[c.contract.status]}</td>
                       <td data-l="מסירת תמונות"><span className={'dl ' + d.cls}>{d.text}</span></td>
                     </tr>

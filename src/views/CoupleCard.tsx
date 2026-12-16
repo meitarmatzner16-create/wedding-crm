@@ -274,7 +274,7 @@ export default function CoupleCard({ id }: { id: string }) {
             <h2>נקבע משהו עם הזוג?</h2>
             <p className="hint">אם נקבע אירוע או משימה ב-30 הימים הקרובים, תזכורת המעקב לא תופיע. כשהזוג עונה, ספירת המעקב מתחילה מחדש.</p>
             <div className="fields" key={c.lastReplyAt}>
-              <Field c={c} f="meetingAt" label="תאריך פגישת המכירה" type="date" />
+              <Field c={c} f="meetingAt" label={c.cal?.sales?.at === c.meetingAt ? 'תאריך פגישת המכירה (מהיומן)' : 'תאריך פגישת המכירה'} type="date" />
               <Field c={c} f="nextPlan" label="נקבע ל" type="date" />
               <Field c={c} f="lastReplyAt" label="הזוג ענו לאחרונה" type="date" />
               <button className="btn sm ghost" onClick={() => saveCouple({ ...structuredClone(c), lastReplyAt: key(today()) })}>הזוג ענו היום</button>
