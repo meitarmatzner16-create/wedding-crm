@@ -10,6 +10,7 @@ import { fromRow, H, STATUSES, toRow, type Row } from '../src/lib/rowmap'
 import { DEFAULT_SETTINGS } from '../src/lib/seed'
 import { EXTRACT_SCHEMA, extractPrompt, type Correction, type Extracted } from '../src/lib/extractSchema'
 import { cleanLead } from '../src/lib/cleanLead'
+import { extract } from '../src/lib/extract'
 
 const SHEET = 'לקוחות'
 const DATA = 'נתוני מערכת'
@@ -179,8 +180,54 @@ export function api_saveSettings(json: string) {
   }
 }
 
-/** Reads a lead from screenshots and/or pasted text with Claude. */
+/**
+ * Reads a lead from screenshots and/or pasted text. Claude reads it when the
+ * key works; otherwise Google Drive's free OCR turns the images into text and
+ * the same rules as the demo site pull the details out of it.
+ */
 export function api_extract(images: string[], text: string): string {
+  try {
+    return claudeExtract(images, text)
+  } catch (e) {
+    const ocr = images.map(img => { try { return driveOcr(img) } catch { return '' } }).join('\n')
+    const all = (ocr + '\n' + (text || '')).trim()
+    if (!all) throw e
+    const x = extract(all, images.length > 0)
+    return JSON.stringify(cleanLead({
+      ...x, hebrewDate: '', guests: x.guests ? String(x.guests) : '',
+      review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })),
+    }))
+  }
+}
+
+/** Google Drive OCR: uploads the image as a Google Doc, exports its text, deletes it. */
+function driveOcr(dataUrl: string): string {
+  const m = dataUrl.match(/^data:(image\/[\w+.-]+);base64,(.+)$/)
+  if (!m) return ''
+  const auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  const boundary = 'crm' + Date.now()
+  const meta = JSON.stringify({ name: 'crm-ocr-' + Date.now(), mimeType: 'application/vnd.google-apps.document' })
+  const head = Utilities.newBlob(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${m[1]}\r\n\r\n`).getBytes()
+  const tail = Utilities.newBlob(`\r\n--${boundary}--`).getBytes()
+  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=he&fields=id', {
+    method: 'post',
+    contentType: 'multipart/related; boundary=' + boundary,
+    payload: head.concat(Utilities.base64Decode(m[2]), tail),
+    headers: auth,
+    muteHttpExceptions: true,
+  })
+  if (up.getResponseCode() !== 200) throw new Error('OCR: ' + up.getContentText().slice(0, 200))
+  const id: string = JSON.parse(up.getContentText()).id
+  try {
+    const out = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${id}/export?mimeType=text/plain`, { headers: auth, muteHttpExceptions: true })
+    return out.getResponseCode() === 200 ? out.getContentText('UTF-8').replace(/^\uFEFF/, '') : ''
+  } finally {
+    UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${id}`, { method: 'delete', headers: auth, muteHttpExceptions: true })
+  }
+}
+
+/** Reads a lead with Claude. Throws a Hebrew message when that isn't possible. */
+function claudeExtract(images: string[], text: string): string {
   const apiKey = props().getProperty('ANTHROPIC_API_KEY')
   if (!apiKey) throw new Error('חסר מפתח ANTHROPIC_API_KEY בהגדרות הסקריפט.')
   const content: unknown[] = images.map(d => {
