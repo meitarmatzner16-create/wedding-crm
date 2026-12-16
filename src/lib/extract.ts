@@ -8,7 +8,7 @@ import { fmt, key, today } from './dates'
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
 
 export interface Extracted {
-  name: string; phones: string[]; email: string; insta: string; date: string; guests: number | null
+  name: string; phones: string[]; email: string; insta: string; date: string; dateAlt: string; guests: number | null
   source: Source; city: string; venue: string; pkg: string; notes: string
   why: Record<string, string>  // fields to review, with the reason
 }
@@ -17,8 +17,10 @@ const CITIES = ['תל אביב', 'ירושלים', 'חיפה', 'באר שבע', 
 const PKGS = ['סטילס', 'וידאו', 'מגנטים', 'אלבום', 'רחפן', 'טרום חתונה', 'צילומי חוץ', 'מגנט']
 const NOT_NAME = /whatsapp|instagram|online|מחובר|מקליד|הודעה|היום|אתמול|הקלד|הקלידו|הודעות|שיחה|מוצפנות|תמונה|קול|חיפוש|chat|gmail|inbox|שלום|היי|תודה|חתונה|אנחנו|מתחתנים/i
 
-function nextOccurrence(d: number, m: number, y?: number) {
-  const t = today()
+const EN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+function nextOccurrence(d: number, m: number, y?: number, from = today()) {
+  const t = from
   let year = y ?? t.getFullYear()
   if (y && y < 100) year = 2000 + y
   let dt = new Date(year, m, d)
@@ -26,8 +28,22 @@ function nextOccurrence(d: number, m: number, y?: number) {
   return dt.getMonth() === m && dt.getDate() === d ? key(dt) : ''
 }
 
+/** Instagram: the big name above "View profile" (the handle line sits between them). */
+function instaName(text: string): string {
+  const lines = text.split('\n').map(l => l.trim())
+  const at = lines.findIndex(l => /view profile|הצגת הפרופיל|לצפייה בפרופיל/i.test(l))
+  for (let i = at - 1; at > 0 && i >= Math.max(0, at - 3); i--) {
+    const words = lines[i].split(/\s+/)
+    // a name: Hebrew words, or capitalized Latin words ("Yuval Magen"), not OCR noise like "VI At aaen"
+    if (words.length >= 2 && words.length <= 4 && words.every(w => /^(?:[א-ת'"-]{2,}|[A-Z][a-z'-]{2,})$/.test(w))) return words.join(' ')
+  }
+  return ''
+}
+
 /** Name at the top of a chat screenshot, or "אנחנו X ו-Y" in the text. */
 function guessName(text: string): { name: string; sure: boolean } {
+  const ig = instaName(text)
+  if (ig) return { name: ig, sure: true }
   const we = text.match(/(?:אנחנו|קוראים לנו|שמי|קוראים לי)\s+([א-ת]{2,})(?:\s*ו-?\s*([א-ת]{2,}))?/)
   if (we) return { name: we[2] ? `${we[1]} ו${we[2]}` : we[1], sure: true }
   const sig = text.match(/(?:בברכה|תודה)[,\s]*\n\s*([א-ת]{2,}(?:\s+[א-ת]{2,})?)\s*$/m)
@@ -51,17 +67,36 @@ export function extract(text: string, fromShot = false): Extracted {
   const email = clean.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? ''
   const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? ''
 
-  let date = ''
+  // The chat's own date ("19 NOV 2025"): a date without a year is the next one after it
+  const cd = clean.match(new RegExp(`\\b(\\d{1,2})\\s+(${EN_MONTHS.join('|')})[A-Z]*\\s+(\\d{4})\\b`, 'i'))
+  const chatDay = cd ? new Date(+cd[3], EN_MONTHS.indexOf(cd[2].toUpperCase()), +cd[1]) : undefined
+
+  let date = '', dateAlt = ''
+  // "בנובמבר 26" / "נובמבר 2026": a month and then a year, no day
+  const my = clean.match(new RegExp(`(?:^|[^\\d])(?:ב|ל)?(${MONTHS.join('|')})\\s*,?\\s*(20\\d{2}|\\d{2})(?!\\d|\\s*(?:ב|ל)?-?\\s*(?:${MONTHS.join('|')}))`))
   const heb = clean.match(new RegExp(`(\\d{1,2})\\s*(?:ב|ל)?-?\\s*(?:ב|ל)?(${MONTHS.join('|')})(?:\\s+(\\d{4}))?`))
   const num = clean.match(/\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b/)
   const monthOnly = clean.match(new RegExp(`ב(${MONTHS.join('|')})(?:\\s+(\\d{4}))?`))
-  if (heb) {
-    date = nextOccurrence(+heb[1], MONTHS.indexOf(heb[2]), heb[3] ? +heb[3] : undefined)
+  const myYear = my ? (+my[2] < 100 ? 2000 + +my[2] : +my[2]) : 0
+  if (my && myYear >= 2020 && myYear <= 2040 && !(heb && heb[3])) {
+    const m = MONTHS.indexOf(my[1])
+    dateAlt = `${my[1]} ${myYear}`
+    // the day: "12 בנובמבר 26", or a day for that month elsewhere in the chat ("90% 10/11")
+    const day = heb && heb[2] === my[1] && heb.index! < my.index! + 2 ? heb
+      : [...clean.matchAll(/\b(\d{1,2})[./](\d{1,2})\b(?![./]\d)/g)].find(x => +x[2] === m + 1)
+    if (day) {
+      date = nextOccurrence(+day[1], m, myYear)
+      if (date) why.date = `כתוב "${my[0].trim()}" ו-"${day[0]}", כדאי לוודא את היום`
+    }
+    if (!date) why.date = `כתוב "${my[0].trim()}", בלי יום`
+  } else if (heb) {
+    date = nextOccurrence(+heb[1], MONTHS.indexOf(heb[2]), heb[3] ? +heb[3] : undefined, chatDay)
     if (date && !heb[3]) why.date = `כתוב "${heb[0].trim()}", הנחתי ${date.slice(0, 4)}`
   } else if (num && +num[2] <= 12) {
-    date = nextOccurrence(+num[1], +num[2] - 1, num[3] ? +num[3] : undefined)
+    date = nextOccurrence(+num[1], +num[2] - 1, num[3] ? +num[3] : undefined, chatDay)
     if (date && !num[3]) why.date = `כתוב "${num[0]}", הנחתי ${fmt(date)}`
   } else if (monthOnly) {
+    dateAlt = monthOnly[2] ? `${monthOnly[1]} ${monthOnly[2]}` : monthOnly[1]
     why.date = `כתוב רק "${monthOnly[0]}", בלי יום`
   }
 
@@ -70,16 +105,21 @@ export function extract(text: string, fromShot = false): Extracted {
 
   const lower = clean.toLowerCase()
   let source: Source = 'other'
-  if (/instagram|אינסטגרם|הודעה ישירה|direct/.test(lower) || insta) source = 'instagram'
+  if (/instagram|אינסטגרם|הודעה ישירה|direct|view profile|replied to an ad|ad response|הצגת הפרופיל/.test(lower) || insta) source = 'instagram'
   else if (/whatsapp|וואטסאפ|הודעות ושיחות מוצפנות|מוצפנות מקצה לקצה|מחובר\/ת|נראה לאחרונה/.test(lower)) source = 'whatsapp'
   else if (email || /gmail|inbox|נושא:|subject/.test(lower)) source = 'email'
   else if (/המלצ|קיבלנו את המספר|ממליצ/.test(clean)) source = 'referral'
   else if (fromShot && phones.length) { source = 'whatsapp'; why.source = 'זוהה לפי מספר טלפון, כדאי לוודא' }
   if (source === 'other') why.source = 'לא זיהיתי מאיזה ערוץ התמונה'
 
-  const city = CITIES.find(c => clean.includes(c)) ?? ''
+  let city = CITIES.find(c => clean.includes(c)) ?? ''
   const v = clean.match(/(?:באולם|בגן|בחוות|באחוזת|במתחם|בגני|במסעדת|במלון)\s+([^\n,.!?]{2,30})/)
   let venue = v ? v[0].slice(1).trim() : ''
+  // "החתונה בדוריה בנובמבר": the place right after "the wedding is in"
+  const w = !venue && clean.match(new RegExp(`(?:החתונה|האירוע|מתחתנים)\\s+(?:(?:תהיה|יהיה|היא|הוא)\\s+)?ב([א-ת"'][א-ת"' -]{1,25}?)(?=\\s*(?:ב?(?:${MONTHS.join('|')})|ב?-?\\d|,|\\.|!|\\?|\\n|$))`))
+  if (w && !MONTHS.includes(w[1].trim()) && !/^(?:עוד|ערך|סביבות|קיץ|חורף|אביב|סתיו|שנה)/.test(w[1])) {
+    if (CITIES.includes(w[1].trim())) { if (!city) city = w[1].trim() } else venue = w[1].trim()
+  }
   if (city) venue = venue.replace(new RegExp(`\\s*(?:ב|,)\\s*${city}.*$`), '').trim()
   if (venue) why.venue = 'נלקח מהטקסט, כדאי לוודא את השם המלא'
   const pkg = PKGS.filter(p => clean.includes(p)).join(' + ')
@@ -87,8 +127,9 @@ export function extract(text: string, fromShot = false): Extracted {
   const nm = guessName(clean)
   if (nm.name && !nm.sure) why.name = 'ניחוש לפי השורה העליונה בתמונה'
 
-  const body = clean.split('\n').map(l => l.trim()).filter(l => /[א-ת]{2,}/.test(l) && l.length > 12).slice(0, 3).join(' ')
+  // message lines only: at least three Hebrew words (skips app labels and OCR noise)
+  const body = clean.split('\n').map(l => l.trim()).filter(l => (l.match(/[א-ת]{2,}/g) ?? []).length >= 3).slice(0, 3).join(' ')
   const notes = [body.slice(0, 220), guests ? `${guests} אורחים` : ''].filter(Boolean).join(' · ')
 
-  return { name: nm.name, phones, email, insta, date, guests, source, city, venue, pkg, notes, why }
+  return { name: nm.name, phones, email, insta, date, dateAlt, guests, source, city, venue, pkg, notes, why }
 }

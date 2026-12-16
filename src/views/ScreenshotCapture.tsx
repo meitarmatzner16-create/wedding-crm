@@ -15,11 +15,11 @@ const MAX_MB = 10
 
 interface Form {
   name: string; phone: string; email: string; insta: string; source: Source; contact: string
-  venue: string; city: string; date: string; pkg: string; guests: string; notes: string
+  venue: string; city: string; date: string; dateAlt: string; pkg: string; guests: string; notes: string
 }
 type Step = 'upload' | 'reading' | 'review' | 'empty'
 
-const emptyForm = (): Form => ({ name: '', phone: '', email: '', insta: '', source: 'other', contact: key(today()), venue: '', city: '', date: '', pkg: '', guests: '', notes: '' })
+const emptyForm = (): Form => ({ name: '', phone: '', email: '', insta: '', source: 'other', contact: key(today()), venue: '', city: '', date: '', dateAlt: '', pkg: '', guests: '', notes: '' })
 
 function splitNames(s: string): [string, string] {
   const m = s.trim().match(/^(.+?)\s+ו-?\s*(.+)$/)
@@ -31,7 +31,7 @@ function toCouple(f: Form, shot: string): Couple {
   c.names = splitNames(f.name)
   c.phones = f.phone.split(',').map(s => s.trim()).filter(Boolean).map(n => ({ n, who: '' }))
   c.email = f.email.trim(); c.insta = f.insta.replace('@', '').trim()
-  c.source = f.source; c.venue = f.venue.trim(); c.city = f.city.trim(); c.date = f.date
+  c.source = f.source; c.venue = f.venue.trim(); c.city = f.city.trim(); c.date = f.date; c.dateAlt = f.date ? '' : f.dateAlt.trim()
   c.pkg = f.pkg.trim(); c.guests = f.guests ? +f.guests.replace(/\D/g, '') || null : null
   c.notes = f.notes.trim(); c.firstMsg = f.notes.trim()
   const now = new Date()
@@ -97,7 +97,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
       const found = x.name || x.phones.length || x.email || x.insta || x.date
       setForm({
         ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
-        venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests, notes: x.notes,
+        venue: x.venue, city: x.city, date: x.date, dateAlt: x.dateAlt ?? '', pkg: x.pkg, guests: x.guests, notes: x.notes,
       })
       setWhy(Object.fromEntries(x.review.map(r => [r.field, r.reason])))
       setStep(found ? 'review' : 'empty')
@@ -114,7 +114,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     const x = extract(pasted)
     setForm({
       ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
-      venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests ? String(x.guests) : '', notes: pasted.trim().slice(0, 400),
+      venue: x.venue, city: x.city, date: x.date, dateAlt: x.dateAlt ?? '', pkg: x.pkg, guests: x.guests ? String(x.guests) : '', notes: pasted.trim().slice(0, 400),
     })
     setWhy(x.why); setStep('review')
   }
@@ -255,6 +255,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
               {F('venue', 'מקום החתונה')}
               {F('city', 'עיר')}
               {F('date', 'תאריך החתונה', 'date')}
+              {(!form.date || form.dateAlt) && F('dateAlt', 'תאריך משוער (בלי יום מדויק)')}
               {F('pkg', 'סוג חבילה/שירות')}
               {F('guests', 'מספר אורחים', 'text', 'numeric')}
               <label className="wide"><span>הערות</span><textarea id="sc-notes" rows={3} value={form.notes} onChange={set('notes')} /></label>

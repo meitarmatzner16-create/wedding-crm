@@ -34,9 +34,19 @@ async function prepare(blob: Blob): Promise<HTMLCanvasElement> {
   const cv = document.createElement('canvas')
   cv.width = Math.round(bmp.width * s)
   cv.height = Math.round(bmp.height * s)
-  const g = cv.getContext('2d')!
+  const g = cv.getContext('2d', { willReadFrequently: true })!
   g.filter = 'grayscale(1) contrast(1.2)'
   g.drawImage(bmp, 0, 0, cv.width, cv.height)
+  // Dark mode (Instagram, WhatsApp at night): light text on dark and colored bubbles.
+  // Tesseract skips most of it, so keep only the light text, as black on white.
+  const img = g.getImageData(0, 0, cv.width, cv.height)
+  const px = img.data
+  let sum = 0, n = 0
+  for (let i = 0; i < px.length; i += 4 * 97) { sum += px[i]; n++ }
+  if (sum / n < 100) {
+    for (let i = 0; i < px.length; i += 4) { const v = px[i] > 170 ? 0 : 255; px[i] = px[i + 1] = px[i + 2] = v }
+    g.putImageData(img, 0, 0)
+  }
   return cv
 }
 
