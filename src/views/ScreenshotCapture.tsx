@@ -4,6 +4,8 @@ import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '
 import { thumbnail } from '../lib/images'
 import { extract } from '../lib/extract'
 import { extractLead, hasBackend } from '../lib/backend'
+import { hasOcr, readImages } from '../lib/ocr'
+import type { Extracted } from '../lib/extractSchema'
 import { key, today } from '../lib/dates'
 import { closeCapture, openCouple, showToast } from '../lib/ui'
 import type { Couple, Source } from '../types'
@@ -37,6 +39,12 @@ function toCouple(f: Form, shot: string): Couple {
   c.firstAt = ct.toISOString(); c.hist = [{ s: 'lead', at: c.firstAt }]
   c.shot = shot; c.viaShot = key(today())
   return c
+}
+
+/** Demo site without a backend: read the text in the browser, then the rule-based extractor. */
+async function readLocal(files: File[]): Promise<Extracted> {
+  const x = extract(await readImages(files), true)
+  return { ...x, guests: x.guests ? String(x.guests) : '', review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })) }
 }
 
 export default function ScreenshotCapture({ inline = false, initial = [] as File[] }) {
@@ -84,8 +92,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     setStep('reading'); setSlow(false); setErr('')
     const t = setTimeout(() => setSlow(true), 8000)
     try {
-      const images = await Promise.all(files.map(f => thumbnail(f, 1600, 0.85)))
-      const x = await extractLead(images)
+      const x = !hasBackend && hasOcr ? await readLocal(files) : await extractLead(await Promise.all(files.map(f => thumbnail(f, 1600, 0.85))))
       if (cancelled.current) return
       const found = x.name || x.phones.length || x.email || x.insta || x.date
       setForm({

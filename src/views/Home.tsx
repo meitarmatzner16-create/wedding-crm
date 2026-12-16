@@ -217,7 +217,7 @@ export default function Home() {
           </div>
         ) : <p className="empty">אין זוגות שמתאימים לסינון.</p>}
       </section>
-      {!hasBackend && <p className="sample">נתוני דוגמה (מצב פיתוח). שום חשבון לא מחובר.</p>}
+      {!hasBackend && <p className="sample">{import.meta.env.MODE === 'pages' ? 'גרסת הדגמה על נתוני דוגמה. הנתונים נשמרים רק בדפדפן הזה, שום חשבון לא מחובר.' : 'נתוני דוגמה (מצב פיתוח). שום חשבון לא מחובר.'}</p>}
     </div>
   )
 }

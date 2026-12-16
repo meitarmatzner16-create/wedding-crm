@@ -45,4 +45,9 @@ npm install
 npm run dev      # האפליקציה על נתוני דוגמה (בלי שרת)
 npm test         # בדיקות: מיפוי לטבלה, כללי התזכורות, סיכום הבוקר
 npm run build:gas
+npm run build:pages  # גרסת הדגמה ל-GitHub Pages: נתוני דוגמה, קריאת תמונה בדפדפן
 ```
+
+גרסת ההדגמה: https://meitarmatzner16-create.github.io/wedding-crm/ . בלי שרת אין חיבור לטבלה, אז התמונה נקראת בדפדפן (Tesseract, עברית ואנגלית) והפרטים מזוהים בכללים פשוטים. בגרסה שמותקנת ב-Apps Script הקריאה נעשית בשרת עם Claude.
+
+פריסה: `npm run build:pages`, ואז להעלות את `dist` (עם `.nojekyll`) לענף `gh-pages`.

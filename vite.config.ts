@@ -3,9 +3,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// One self-contained index.html: Apps Script serves the app from a single HTML file
-export default defineConfig({
+// Default build: one self-contained index.html, which Apps Script serves (npm run build:gas).
+// `--mode pages` builds the demo site for GitHub Pages: normal files, in-browser image reading.
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), viteSingleFile()],
+  plugins: mode === 'pages' ? [react()] : [react(), viteSingleFile()],
+  publicDir: mode === 'pages' || mode === 'development' ? 'public' : false,
   test: { include: ['tests/**/*.test.ts'] },
-})
+}))
