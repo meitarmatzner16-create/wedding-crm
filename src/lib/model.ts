@@ -1,5 +1,5 @@
 import type { Couple, Settings, StageId, Source } from '../types'
-import { addDays, addWorkdays, daysFrom, fmt, parse, prevWorkday, today } from './dates'
+import { addDays, addWorkdays, daysFrom, fmt, isWorkday, parse, prevWorkday, today } from './dates'
 
 export const STAGES: { id: StageId; label: string; part: 'sales' | 'prod' }[] = [
   { id: 'lead', label: 'ליד חדש', part: 'sales' },
@@ -190,6 +190,16 @@ export function blankCouple(): Couple {
     guests: null, pkg: '', price: null, stage: 'lead', hist: [{ s: 'lead', at: now }], notes: '',
     sums: {}, contract: { status: 'none' }, gallery: { url: '' }, msgs: [], rem: {},
   }
+}
+
+/** Work days left until the delivery deadline (21 work days after the wedding); negative when late. */
+export function addWorkdaysLeft(wedding: Date, friday = false) {
+  const due = addWorkdays(wedding, 21, friday)
+  const t = today()
+  let n = 0
+  if (due >= t) { let x = new Date(t); while (x < due) { x = addDays(x, 1); if (isWorkday(x, friday)) n++ } return n }
+  let x = new Date(due); while (x < t) { x = addDays(x, 1); if (isWorkday(x, friday)) n-- }
+  return n
 }
 
 export const missingDate = (c: Couple) => si(c.stage) >= 0 && c.stage !== 'delivered' && !(c.date && c.dateFinal)

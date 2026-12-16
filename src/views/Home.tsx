@@ -1,0 +1,230 @@
+import { useMemo, useState } from 'react'
+import { useStore, replaceCouples } from '../lib/store'
+import {
+  addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, sameCouple, si, SOURCES, stageLabel, type Reminder,
+} from '../lib/model'
+import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../lib/dates'
+import { markDone, snooze } from '../lib/actions'
+import { openCapture, openCouple, showToast } from '../lib/ui'
+import { retryPendingSheet } from '../lib/sheetSync'
+import type { Couple, StageId } from '../types'
+
+// ---- Action cards -----------------------------------------------------------
+type Card =
+  | { kind: 'rem'; r: Reminder; n: number }
+  | { kind: 'lead'; c: Couple }
+
+const TAG: Record<string, string> = {
+  follow: 'מעקב אחרי פגישה', contract: 'חוזה לא חתום', design: 'שיחת איפיון', confess: 'שיחת וידוי',
+  edit: 'בדיקת עריכה', deliver: 'מסירת תמונות', lead: 'פנייה חדשה',
+}
+
+function ActionCard({ card }: { card: Card }) {
+  if (card.kind === 'lead') {
+    const c = card.c
+    return (
+      <article className={'acard t-lead' + (hoursSince(c.firstAt) > 24 ? ' late' : '')}>
+        <span className="tag">{TAG.lead} · מחכים {fmtWait(c.firstAt)}</span>
+        <button className="acard-txt" onClick={() => openCouple(c.id)}>
+          <strong>{coupleName(c)}</strong> פנו ב{SOURCES[c.source]} ועוד לא קיבלו תשובה.
+        </button>
+        <div className="row-act"><button className="btn sm" onClick={() => openCouple(c.id, 'msg:first')}>לענות</button></div>
+      </article>
+    )
+  }
+  const { r, n } = card
+  return (
+    <article className={`acard t-${r.type}` + (n < 0 ? ' late' : '')}>
+      <span className="tag">{TAG[r.type]} · {n < 0 ? `באיחור של ${-n === 1 ? 'יום' : -n + ' ימים'}` : relDays(r.due)}</span>
+      <button className="acard-txt" onClick={() => openCouple(r.c.id, r.tpl ? 'msg:' + r.tpl : null)}>
+        <strong>{coupleName(r.c)}</strong>: {r.label} ({fmtShort(r.due)})
+      </button>
+      <div className="row-act">
+        {r.tpl && <button className="btn sm" onClick={() => openCouple(r.c.id, 'msg:' + r.tpl)}>טיוטה</button>}
+        <button className="btn sm ghost" onClick={() => markDone(r.c, r.type)}>בוצע</button>
+        <button className="btn sm ghost" onClick={() => snooze(r.c, r.type)}>מחר</button>
+      </div>
+    </article>
+  )
+}
+
+// ---- Status filter ----------------------------------------------------------
+const GROUPS: { id: string; label: string; has: (c: Couple) => boolean }[] = [
+  { id: 'all', label: 'הכול', has: () => true },
+  { id: 'active', label: 'פעילים', has: c => si(c.stage) >= 0 && c.stage !== 'delivered' },
+  { id: 'new', label: 'פנייה חדשה', has: c => c.stage === 'lead' || c.stage === 'contact' },
+  { id: 'sales', label: 'פגישה / ממתין לחתימה', has: c => c.stage === 'meeting' || c.stage === 'contract' },
+  { id: 'booked', label: 'סגור ביומן', has: c => ['closed', 'design', 'confess'].includes(c.stage) || (c.stage === 'wedding' && !!c.date && daysFrom(parse(c.date)!) >= 0) },
+  { id: 'editing', label: 'בעריכה', has: c => c.stage === 'editing' || (c.stage === 'wedding' && !!c.date && daysFrom(parse(c.date)!) < 0) },
+  { id: 'delivered', label: 'נמסר', has: c => c.stage === 'delivered' },
+  { id: 'out', label: 'לא נסגר / בוטל', has: c => c.stage === 'lost' || c.stage === 'cancelled' },
+]
+
+const STATUS_CLS: Partial<Record<StageId, string>> = {
+  lead: 's-new', contact: 's-new', meeting: 's-wait', contract: 's-wait', closed: 's-ok', design: 's-ok', confess: 's-ok',
+  wedding: 's-ok', editing: 's-edit', delivered: 's-done', lost: 's-out', cancelled: 's-out',
+}
+const CONTRACT = { none: '—', draft: 'טיוטה', sent: 'נשלח', signed: 'נחתם' } as const
+
+function delivery(c: Couple, friday: boolean) {
+  if (c.stage === 'delivered') return { text: 'נמסר' + (c.gallery.at ? ' ' + fmtShort(c.gallery.at) : ''), cls: 'done' }
+  if (si(c.stage) < si('closed')) return { text: '—', cls: 'muted' }
+  if (!c.date || !c.dateFinal) return { text: 'אין תאריך', cls: 'muted' }
+  const w = parse(c.date)!
+  if (daysFrom(w) > 0) return { text: 'יחל אחרי החתונה', cls: 'muted' }
+  const left = addWorkdaysLeft(w, friday)
+  return left < 0
+    ? { text: `באיחור של ${-left} ימי עבודה`, cls: 'hot' }
+    : { text: `נותרו ${left} ימי עבודה`, cls: left <= 5 ? 'warn' : '' }
+}
+
+export default function Home() {
+  const { couples, settings } = useStore()
+  const [group, setGroup] = useState('active')
+  const [q, setQ] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const [skip, setSkip] = useState<string[]>([])
+  const t = today()
+
+  // Cards: overdue and today's reminders, then leads waiting for a first reply
+  const rems = allReminders(couples, settings)
+  const waiting = couples.filter(c => c.stage === 'lead' && !c.firstReplyAt).sort((a, b) => a.firstAt.localeCompare(b.firstAt))
+  const urgent: Card[] = [
+    ...rems.filter(r => daysFrom(r.due) <= 0).map(r => ({ kind: 'rem' as const, r, n: daysFrom(r.due) })),
+    ...waiting.map(c => ({ kind: 'lead' as const, c })),
+  ]
+  const week = rems.filter(r => daysFrom(r.due) > 0 && daysFrom(r.due) <= 7).map(r => ({ kind: 'rem' as const, r, n: daysFrom(r.due) }))
+  const cards = showAll ? [...urgent, ...week] : urgent.slice(0, 4)
+  const hidden = urgent.length + week.length - cards.length
+
+  // Monthly summary
+  const monthWeds = couples
+    .filter(c => c.date && c.dateFinal && si(c.stage) >= 0 && parse(c.date)!.getMonth() === t.getMonth() && parse(c.date)!.getFullYear() === t.getFullYear())
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const monthName = t.toLocaleDateString('he-IL', { month: 'long' })
+  const nextWeds = couples
+    .filter(c => c.date && c.dateFinal && si(c.stage) >= si('closed') && daysFrom(parse(c.date)!) >= 0)
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
+
+  // Merge suggestions between open leads
+  const leads = couples.filter(c => c.stage === 'lead' || c.stage === 'contact')
+  const pairs: { a: Couple; b: Couple; why: string }[] = []
+  for (let i = 0; i < leads.length; i++) for (let j = i + 1; j < leads.length; j++) {
+    const why = sameCouple(leads[i], leads[j])
+    if (why && !skip.includes(leads[i].id + leads[j].id)) pairs.push({ a: leads[j], b: leads[i], why })
+  }
+
+  const pending = couples.filter(c => c.sheet === 'pending').length
+  const shotsToday = couples.filter(c => c.viaShot === key(t)).length
+
+  const counts = useMemo(() => Object.fromEntries(GROUPS.map(g => [g.id, couples.filter(g.has).length])), [couples])
+  const g = GROUPS.find(x => x.id === group)!
+  const needle = q.trim().toLowerCase()
+  const rows = couples
+    .filter(g.has)
+    .filter(c => !needle || [coupleName(c), c.venue, c.city, ...c.phones.map(p => p.n), c.email, c.insta].join(' ').toLowerCase().includes(needle))
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
+
+  return (
+    <div className="wrap">
+      <section className="hero slim">
+        <div>
+          <p className="kicker">יום {DAYS[t.getDay()]}, {fmt(t)}</p>
+          <h1>{urgent.length ? `${urgent.length} דברים מחכים לך` : 'הכול מטופל להיום'}</h1>
+        </div>
+        <div className="hero-act">
+          <button className="btn light" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
+          <a className="btn ghost-light" href="#templates">תבניות הודעות</a>
+        </div>
+      </section>
+
+      <section className="month" aria-label="סיכום חודשי">
+        <p>
+          <strong>סקירה חודשית ({monthName}):</strong>{' '}
+          {monthWeds.length ? `יש החודש ${monthWeds.length === 1 ? 'חתונה אחת' : monthWeds.length + ' חתונות'}` : 'אין חתונות החודש'}
+          {!monthWeds.length && nextWeds.length > 0 && '. הקרובות:'}
+        </p>
+        <ul>
+          {(monthWeds.length ? monthWeds : nextWeds).map(c => (
+            <li key={c.id}><button className="chip-btn" onClick={() => openCouple(c.id)}>{fmtShort(c.date)} {coupleName(c)}</button></li>
+          ))}
+        </ul>
+        {shotsToday > 0 && <span className="muted">נקלטו היום מתמונה: {shotsToday}</span>}
+      </section>
+
+      {pending > 0 && (
+        <div className="merge" role="alert">
+          <p><strong>{pending === 1 ? 'ליד אחד לא נשמר לטבלה' : `${pending} לידים לא נשמרו לטבלה`}.</strong> {settings.sheetUrl ? 'הם נשמרו במערכת וישלחו שוב כשהחיבור יחזור.' : 'הטבלה בדרייב עוד לא מחוברת. מחברים אותה במסך התבניות.'}</p>
+          {settings.sheetUrl && <div className="actions"><button className="btn sm" onClick={() => retryPendingSheet()}>נסי שוב</button></div>}
+        </div>
+      )}
+      {pairs.map(p => (
+        <div key={p.a.id + p.b.id} className="merge">
+          <p><strong>אותו זוג בשני ערוצים?</strong> {coupleName(p.a)} ({SOURCES[p.a.source]}) ו{coupleName(p.b)} ({SOURCES[p.b.source]}) מתאימים לפי {p.why}.</p>
+          <div className="actions">
+            <button className="btn sm" onClick={() => { replaceCouples([mergeCouples(p.a, p.b)], [p.b.id]); showToast('הכרטיסים מוזגו', true) }}>מזג</button>
+            <button className="btn sm ghost" onClick={() => setSkip(s => [...s, p.b.id + p.a.id])}>אלה זוגות שונים</button>
+          </div>
+        </div>
+      ))}
+
+      <section aria-labelledby="rem-t">
+        <div className="sec-head">
+          <h2 id="rem-t">תזכורות ופעולות <span className="count">{urgent.length}</span></h2>
+          {(hidden > 0 || showAll) && <button className="link" onClick={() => setShowAll(v => !v)}>{showAll ? 'הצג פחות' : `הצג הכול (${urgent.length + week.length}), כולל השבוע הקרוב`}</button>}
+        </div>
+        {cards.length
+          ? <div className="acards">{cards.map(c => <ActionCard key={c.kind === 'rem' ? c.r.c.id + c.r.type : c.c.id} card={c} />)}</div>
+          : <p className="empty panel">אין תזכורות להיום.</p>}
+      </section>
+
+      <section className="panel filters" aria-label="סינון">
+        <div className="chips scroll" role="tablist">
+          {GROUPS.map(x => (
+            <button key={x.id} role="tab" aria-selected={group === x.id} className={'pill' + (group === x.id ? ' on' : '')} onClick={() => setGroup(x.id)}>
+              {x.label} <span className="n">{counts[x.id]}</span>
+            </button>
+          ))}
+        </div>
+        <label className="search">
+          <span className="sr">חיפוש</span>
+          <input id="search" type="search" placeholder="חיפוש לפי שם זוג, אולם או טלפון…" value={q} onChange={e => setQ(e.target.value)} />
+        </label>
+      </section>
+
+      <section className="panel table-panel">
+        <div className="sec-head">
+          <h2>טבלת זוגות וחתונות <span className="muted">(מציג {rows.length} מתוך {couples.length})</span></h2>
+        </div>
+        {rows.length ? (
+          <div className="scroll">
+            <table className="ctable stack">
+              <thead>
+                <tr><th>שם הזוג</th><th>תאריך החתונה</th><th>מקום</th><th>ערוץ פנייה</th><th>סטטוס</th><th>שיחת מכירה</th><th>חוזה</th><th>מסירת תמונות</th></tr>
+              </thead>
+              <tbody>
+                {rows.map(c => {
+                  const d = delivery(c, settings.friday)
+                  const w = parse(c.date)
+                  return (
+                    <tr key={c.id} onClick={() => openCouple(c.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && openCouple(c.id)}>
+                      <td data-l="שם הזוג"><strong>{coupleName(c)}</strong>{missingDate(c) && c.stage !== 'lead' && <small className="hot"> · חסר תאריך</small>}</td>
+                      <td data-l="תאריך החתונה">{w && c.dateFinal ? fmt(w) : c.dateAlt || '—'}</td>
+                      <td data-l="מקום">{[c.venue, c.city].filter(Boolean).join(', ') || '—'}</td>
+                      <td data-l="ערוץ פנייה"><span className={'chip ch-' + c.source}>{SOURCES[c.source]}</span></td>
+                      <td data-l="סטטוס"><span className={'status ' + (STATUS_CLS[c.stage] ?? '')}>{stageLabel(c.stage)}</span></td>
+                      <td data-l="שיחת מכירה">{c.sums.sales ? <span className="ok">סיכום קיים</span> : <span className="muted">—</span>}</td>
+                      <td data-l="חוזה">{c.contract.status === 'signed' ? <span className="ok">נחתם {fmtShort(c.contract.signedAt)}</span> : c.contract.status === 'sent' ? <span className="warn-t">נשלח {fmtShort(c.contract.sentAt)}</span> : CONTRACT[c.contract.status]}</td>
+                      <td data-l="מסירת תמונות"><span className={'dl ' + d.cls}>{d.text}</span></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="empty">אין זוגות שמתאימים לסינון.</p>}
+      </section>
+      <p className="sample">נתוני דוגמה לאב-הטיפוס.</p>
+    </div>
+  )
+}

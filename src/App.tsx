@@ -3,8 +3,7 @@ import { useStore, undo } from './lib/store'
 import { hideToast, openCapture, openCouple, useCapture, useOpen, useToast } from './lib/ui'
 import { allReminders } from './lib/model'
 import { daysFrom } from './lib/dates'
-import Today from './views/Today'
-import Leads from './views/Leads'
+import Home from './views/Home'
 import Pipeline from './views/Pipeline'
 import Templates from './views/Templates'
 import CoupleCard from './views/CoupleCard'
@@ -12,8 +11,7 @@ import ScreenshotCapture from './views/ScreenshotCapture'
 import { retryPendingSheet } from './lib/sheetSync'
 
 const VIEWS = [
-  { id: 'today', label: 'היום' },
-  { id: 'leads', label: 'לידים' },
+  { id: 'home', label: 'בית' },
   { id: 'pipeline', label: 'צנרת' },
   { id: 'templates', label: 'תבניות' },
 ] as const
@@ -21,7 +19,7 @@ type View = (typeof VIEWS)[number]['id']
 
 const fromHash = (): View => {
   const h = location.hash.slice(1)
-  return (VIEWS.some(v => v.id === h) ? h : 'today') as View
+  return (VIEWS.some(v => v.id === h) ? h : 'home') as View // old #today / #leads links land on home
 }
 
 export default function App() {
@@ -44,7 +42,6 @@ export default function App() {
       const imgs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'))
       if (!imgs.length) return
       const t = e.target as HTMLElement
-      if (document.querySelector('.capture-inline') && !capture) return // Leads tab handles its own paste
       if (t.closest('.capture-box')) return
       e.preventDefault()
       openCapture(imgs)
@@ -62,13 +59,13 @@ export default function App() {
 
   const due = allReminders(couples, settings).filter(r => daysFrom(r.due) <= 0).length
   const newLeads = couples.filter(c => c.stage === 'lead' && !c.firstReplyAt).length
-  const badge: Partial<Record<View, number>> = { today: due, leads: newLeads }
+  const badge: Partial<Record<View, number>> = { home: due + newLeads }
 
   return (
     <>
       <header className="top">
         <div className="top-in">
-          <a className="brand" href="#today">ניהול זוגות</a>
+          <a className="brand" href="#home">ניהול זוגות</a>
           <nav className="nav" aria-label="ניווט ראשי">
             {VIEWS.map(v => (
               <a key={v.id} href={'#' + v.id} aria-current={view === v.id ? 'page' : undefined}>
@@ -77,7 +74,7 @@ export default function App() {
               </a>
             ))}
           </nav>
-          <button className="btn shot-btn" onClick={() => pick.current?.click()}>
+          <button className={'btn shot-btn' + (view === 'home' ? ' on-home' : '')} onClick={() => pick.current?.click()}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span>העלאת תמונה</span>
           </button>
@@ -85,8 +82,7 @@ export default function App() {
         </div>
       </header>
       <main>
-        {view === 'today' && <Today />}
-        {view === 'leads' && <Leads />}
+        {view === 'home' && <Home />}
         {view === 'pipeline' && <Pipeline />}
         {view === 'templates' && <Templates />}
       </main>
