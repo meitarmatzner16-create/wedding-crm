@@ -11526,14 +11526,40 @@ ${text}` : ""}`;
     const h2 = at2 > 0 ? lines[at2 - 1] : "";
     return /^[a-z0-9._]{3,30}$/.test(h2) && /[a-z]/.test(h2) ? h2 : "";
   }
+  var SYSTEM = /מוצפנות|מקצה לקצה|יכולים לקרוא אותן|להאזין להן|ולשתף אותן|מידע נוסף|ברשימת אנשי הקשר|הצ'אט הזה התחיל|ממודעה|Meta|השיתוף|נתונים לגבי|שקשורות ללקוחות|מופעל\.? ?ניהול|הודעת פתיחה אוטומטית|לאתר האינטרנט|הצגת הפרטים|מודעה באינסטגרם|encrypted|end-to-end|is a contact|tap to learn|active \d|view profile|הצגת הפרופיל|לצפייה בפרופיל|message\.\.\./i;
+  var MINE = /מזל טוב|מבטיחה לחזור|מוזמנים להציץ|שולחת לך|תודה רבה|אשמח לעשות איתך|אשמח לדבר/;
+  var ROLE = /^(?:כלה|חתן|זוג|חתונה|ליד|לקוחה|לקוח|צילום|מאינסטגרם|אינסטגרם|פייסבוק)$/;
+  function contactName(raw) {
+    const words2 = raw.replace(/[^א-ת'"\s-]/g, " ").trim().split(/\s+/).filter((w2) => w2.length > 1);
+    const cut = words2.findIndex((w2) => ROLE.test(w2));
+    const name = (cut >= 0 ? words2.slice(0, cut) : words2).slice(0, 4);
+    return name.length && !name.some((w2) => NOT_NAME.test(w2)) ? name.join(" ") : "";
+  }
+  function whatsappName(text) {
+    const c2 = text.match(/^\s*(.+?)\s+ברשימת אנשי הקשר/m);
+    if (c2) {
+      const n2 = contactName(c2[1]);
+      if (n2) return n2;
+    }
+    for (const l2 of text.split("\n").slice(0, 5)) {
+      if (/(?:\.\.\.|…)/.test(l2) && /[א-ת]{2,}\s+[א-ת]{2,}/.test(l2) && !SYSTEM.test(l2)) {
+        const n2 = contactName(l2.replace(/\d+\s*(?:\.\.\.|…)|(?:\.\.\.|…)\s*\d*/g, " "));
+        if (n2) return n2;
+      }
+    }
+    return "";
+  }
+  var NOT_WE = /^(?:מ[א-ת]+ים|מ[א-ת]+ות|נשמח|זוג|מאוד|ממש|עדיין|בקרוב|גם|לא|כן|רק|פה|כאן|שמחים|צריכים|באמת|חושבים|רוצים|זוגיות)$/;
   function guessName(text) {
     const ig = instaName(text);
     if (ig) return { name: ig, sure: true };
+    const wa2 = whatsappName(text);
+    if (wa2) return { name: wa2, sure: true };
     const we2 = text.match(/(?:אנחנו|קוראים לנו|שמי|קוראים לי)\s+([א-ת]{2,})(?:\s*ו-?\s*([א-ת]{2,}))?/);
-    if (we2) return { name: we2[2] ? `${we2[1]} \u05D5${we2[2]}` : we2[1], sure: true };
+    if (we2 && !NOT_WE.test(we2[1])) return { name: we2[2] && !NOT_WE.test(we2[2]) ? `${we2[1]} \u05D5${we2[2]}` : we2[1], sure: true };
     const sig = text.match(/(?:בברכה|תודה)[,\s]*\n\s*([א-ת]{2,}(?:\s+[א-ת]{2,})?)\s*$/m);
     if (sig) return { name: sig[1], sure: false };
-    for (const raw of text.split("\n").slice(0, 6)) {
+    for (const raw of text.split("\n").filter((l2) => !SYSTEM.test(l2)).slice(0, 6)) {
       const line = raw.replace(/[^א-ת\s'"-]/g, " ").replace(/\s+/g, " ").trim();
       const words2 = line.split(" ").filter((w2) => w2.length > 1);
       if (words2.length >= 1 && words2.length <= 4 && line.length >= 3 && !NOT_NAME.test(raw)) return { name: words2.join(" "), sure: false };
@@ -11543,6 +11569,8 @@ ${text}` : ""}`;
   function extract(text, fromShot = false) {
     const why = {};
     const clean = text.replace(/[|‎‏]/g, " ");
+    const msgLines = clean.split("\n").filter((l2, i2) => !SYSTEM.test(l2) && !(i2 < 5 && /\.\.\.|…/.test(l2)));
+    const msg = msgLines.join("\n");
     const phones = [...new Set((clean.match(/(?:\+972[-\s]?|0)5\d[-\s]?\d{3}[-\s]?\d{4}/g) || []).map((p2) => {
       const d2 = p2.replace(/\D/g, "").replace(/^972/, "0");
       return `${d2.slice(0, 3)}-${d2.slice(3, 6)}-${d2.slice(6)}`;
@@ -11552,15 +11580,15 @@ ${text}` : ""}`;
     const cd = clean.match(new RegExp(`\\b(\\d{1,2})\\s+(${EN_MONTHS.join("|")})[A-Z]*\\s+(\\d{4})\\b`, "i"));
     const chatDay = cd ? new Date(+cd[3], EN_MONTHS.indexOf(cd[2].toUpperCase()), +cd[1]) : void 0;
     let date = "", dateAlt = "";
-    const my = clean.match(new RegExp(`(?:^|[^\\d])(?:\u05D1|\u05DC)?(${MONTHS.join("|")})\\s*,?\\s*(20\\d{2}|\\d{2})(?!\\d|\\s*(?:\u05D1|\u05DC)?-?\\s*(?:${MONTHS.join("|")}))`));
-    const heb = clean.match(new RegExp(`(\\d{1,2})\\s*(?:\u05D1|\u05DC)?-?\\s*(?:\u05D1|\u05DC)?(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
-    const num2 = clean.match(/\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b/);
-    const monthOnly = clean.match(new RegExp(`\u05D1(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
+    const my = msg.match(new RegExp(`(?:^|[^\\d])(?:\u05D1|\u05DC)?(${MONTHS.join("|")})\\s*,?\\s*(20\\d{2}|\\d{2})(?!\\d|\\s*(?:\u05D1|\u05DC)?-?\\s*(?:${MONTHS.join("|")}))`));
+    const heb = msg.match(new RegExp(`(\\d{1,2})\\s*(?:\u05D1|\u05DC)?-?\\s*(?:\u05D1|\u05DC)?(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
+    const num2 = msg.match(/\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b/);
+    const monthOnly = msg.match(new RegExp(`\u05D1(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
     const myYear = my ? +my[2] < 100 ? 2e3 + +my[2] : +my[2] : 0;
     if (my && myYear >= 2020 && myYear <= 2040 && !(heb && heb[3])) {
       const m2 = MONTHS.indexOf(my[1]);
       dateAlt = `${my[1]} ${myYear}`;
-      const day2 = heb && heb[2] === my[1] && heb.index < my.index + 2 ? heb : [...clean.matchAll(/\b(\d{1,2})[./](\d{1,2})\b(?![./]\d)/g)].find((x2) => +x2[2] === m2 + 1);
+      const day2 = heb && heb[2] === my[1] && heb.index < my.index + 2 ? heb : [...msg.matchAll(/\b(\d{1,2})[./](\d{1,2})\b(?![./]\d)/g)].find((x2) => +x2[2] === m2 + 1);
       if (day2) {
         date = nextOccurrence(+day2[1], m2, myYear);
         if (date) why.date = `\u05DB\u05EA\u05D5\u05D1 "${my[0].trim()}" \u05D5-"${day2[0]}", \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0 \u05D0\u05EA \u05D4\u05D9\u05D5\u05DD`;
@@ -11576,7 +11604,7 @@ ${text}` : ""}`;
       dateAlt = monthOnly[2] ? `${monthOnly[1]} ${monthOnly[2]}` : monthOnly[1];
       why.date = `\u05DB\u05EA\u05D5\u05D1 \u05E8\u05E7 "${monthOnly[0]}", \u05D1\u05DC\u05D9 \u05D9\u05D5\u05DD`;
     }
-    const g2 = clean.match(/(\d{2,4})\s*(?:אורחים|מוזמנים|איש|אנשים)/);
+    const g2 = msg.match(/(\d{2,4})\s*(?:אורחים|מוזמנים|איש|אנשים)/);
     const guests = g2 ? +g2[1] : null;
     const lower = clean.toLowerCase();
     let source = "other";
@@ -11590,24 +11618,27 @@ ${text}` : ""}`;
     }
     if (source === "other") why.source = "\u05DC\u05D0 \u05D6\u05D9\u05D4\u05D9\u05EA\u05D9 \u05DE\u05D0\u05D9\u05D6\u05D4 \u05E2\u05E8\u05D5\u05E5 \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4";
     let city = CITIES.find((c2) => clean.includes(c2)) ?? "";
-    const v2 = clean.match(/(?:באולם|בגן|בחוות|באחוזת|במתחם|בגני|במסעדת|במלון)\s+([^\n,.!?]{2,30})/);
+    const v2 = msg.match(/(?:באולם|בגן|בחוות|באחוזת|במתחם|בגני|במסעדת|במלון)\s+([^\n,.!?]{2,30})/);
     let venue = v2 ? v2[0].slice(1).trim() : "";
-    const w2 = !venue && clean.match(new RegExp(`(?:\u05D4\u05D7\u05EA\u05D5\u05E0\u05D4|\u05D4\u05D0\u05D9\u05E8\u05D5\u05E2|\u05DE\u05EA\u05D7\u05EA\u05E0\u05D9\u05DD)\\s+(?:(?:\u05EA\u05D4\u05D9\u05D4|\u05D9\u05D4\u05D9\u05D4|\u05D4\u05D9\u05D0|\u05D4\u05D5\u05D0)\\s+)?\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"' -]{1,25}?)(?=\\s*(?:\u05D1?(?:${MONTHS.join("|")})|\u05D1?-?\\d|,|\\.|!|\\?|\\n|$))`));
+    const w2 = !venue && msg.match(new RegExp(`(?:\u05D4\u05D7\u05EA\u05D5\u05E0\u05D4|\u05D4\u05D0\u05D9\u05E8\u05D5\u05E2|\u05DE\u05EA\u05D7\u05EA\u05E0\u05D9\u05DD)\\s+(?:(?:\u05EA\u05D4\u05D9\u05D4|\u05D9\u05D4\u05D9\u05D4|\u05D4\u05D9\u05D0|\u05D4\u05D5\u05D0)\\s+)?\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"' -]{1,25}?)(?=\\s*(?:\u05D1?(?:${MONTHS.join("|")})|\u05D1?-?\\d|,|\\.|!|\\?|\\n|$))`));
     if (w2 && !MONTHS.includes(w2[1].trim()) && !/^(?:עוד|ערך|סביבות|קיץ|חורף|אביב|סתיו|שנה)/.test(w2[1])) {
       if (CITIES.includes(w2[1].trim())) {
         if (!city) city = w2[1].trim();
       } else venue = w2[1].trim();
     }
     if (city && !venue) {
-      const vc = clean.match(new RegExp(`(?:^|[\\s,])\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"'-]{1,20}(?:\\s[\u05D0-\u05EA"'-]{2,20})?)\\s*,?\\s*(?:\u05D1|\u05DC)?${city}`));
+      const vc = msg.match(new RegExp(`(?:^|[\\s,])\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"'-]{1,20}(?:\\s[\u05D0-\u05EA"'-]{2,20})?)\\s*,?\\s*(?:\u05D1|\u05DC)?${city}`));
       if (vc && !/^(?:חתונה|אירוע|אזור|איזור|סביבת|עיר|מושב|קיבוץ|גן|אולם)$/.test(vc[1])) venue = vc[1].trim();
     }
     if (city) venue = venue.replace(new RegExp(`\\s*(?:\u05D1|,)\\s*${city}.*$`), "").trim();
+    venue = venue.replace(/\s+[^א-ת\s].*$/, "").trim();
     if (venue) why.venue = "\u05E0\u05DC\u05E7\u05D7 \u05DE\u05D4\u05D8\u05E7\u05E1\u05D8, \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0 \u05D0\u05EA \u05D4\u05E9\u05DD \u05D4\u05DE\u05DC\u05D0";
     const pkg = PKGS.filter((p2) => clean.includes(p2)).join(" + ");
     const nm = guessName(clean);
     if (nm.name && !nm.sure) why.name = "\u05E0\u05D9\u05D7\u05D5\u05E9 \u05DC\u05E4\u05D9 \u05D4\u05E9\u05D5\u05E8\u05D4 \u05D4\u05E2\u05DC\u05D9\u05D5\u05E0\u05D4 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4";
-    const body = clean.split("\n").map((l2) => l2.trim()).filter((l2) => (l2.match(/[א-ת]{2,}/g) ?? []).length >= 3).slice(0, 3).join(" ");
+    const lines = msgLines.map((l2) => l2.trim()).filter((l2) => (l2.match(/[א-ת]{2,}/g) ?? []).length >= 3);
+    const theirs = lines.filter((l2) => !MINE.test(l2));
+    const body = (theirs.length ? theirs : lines).slice(0, 3).join(" ");
     const notes = [body.slice(0, 220), guests ? `${guests} \u05D0\u05D5\u05E8\u05D7\u05D9\u05DD` : ""].filter(Boolean).join(" \xB7 ");
     return { name: nm.name, phones, email, insta, date, dateAlt, guests, source, city, venue, pkg, notes, why };
   }
