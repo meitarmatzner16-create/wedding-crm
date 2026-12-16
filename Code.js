@@ -11564,12 +11564,18 @@ ${text}` : ""}`;
         model: "claude-opus-5-5",
         max_tokens: 16e3,
         fallbacks: "default",
-        output_config: { effort: "low", format: { type: "json_schema", schema: EXTRACT_SCHEMA } },
+        output_config: { effort: "medium", format: { type: "json_schema", schema: EXTRACT_SCHEMA } },
         messages: [{ role: "user", content }]
       })
     });
     const body = JSON.parse(res.getContentText());
-    if (res.getResponseCode() !== 200) throw new Error("Claude: " + (body.error?.message ?? res.getResponseCode()));
+    if (res.getResponseCode() !== 200) {
+      const msg = body.error?.message ?? String(res.getResponseCode());
+      if (/credit balance/i.test(msg)) throw new Error("\u05E0\u05D2\u05DE\u05E8 \u05D4\u05E7\u05E8\u05D3\u05D9\u05D8 \u05D1\u05D7\u05E9\u05D1\u05D5\u05DF Anthropic \u05E9\u05DC \u05D4\u05DE\u05E4\u05EA\u05D7. \u05E6\u05E8\u05D9\u05DA \u05DC\u05D4\u05D5\u05E1\u05D9\u05E3 \u05E7\u05E8\u05D3\u05D9\u05D8 \u05D1-console.anthropic.com (Plans & Billing). \u05D1\u05D9\u05E0\u05EA\u05D9\u05D9\u05DD \u05D0\u05E4\u05E9\u05E8 \u05DC\u05DE\u05DC\u05D0 \u05D9\u05D3\u05E0\u05D9\u05EA.");
+      if (res.getResponseCode() === 401) throw new Error("\u05DE\u05E4\u05EA\u05D7 \u05D4-API \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF. \u05E6\u05E8\u05D9\u05DA \u05DC\u05D4\u05D3\u05D1\u05D9\u05E7 \u05DE\u05E4\u05EA\u05D7 \u05D7\u05D3\u05E9 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 (ANTHROPIC_API_KEY).");
+      if (res.getResponseCode() === 429 || res.getResponseCode() === 529) throw new Error("Claude \u05E2\u05DE\u05D5\u05E1 \u05DB\u05E8\u05D2\u05E2. \u05DB\u05D3\u05D0\u05D9 \u05DC\u05E0\u05E1\u05D5\u05EA \u05E9\u05D5\u05D1 \u05D1\u05E2\u05D5\u05D3 \u05D3\u05E7\u05D4.");
+      throw new Error("Claude: " + msg);
+    }
     if (body.stop_reason === "refusal") throw new Error("Claude \u05DC\u05D0 \u05E7\u05E8\u05D0 \u05D0\u05EA \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4 \u05D4\u05D6\u05D0\u05EA.");
     const out = body.content.find((b2) => b2.type === "text")?.text;
     if (!out) throw new Error("Claude \u05DC\u05D0 \u05D4\u05D7\u05D6\u05D9\u05E8 \u05EA\u05E9\u05D5\u05D1\u05D4");
