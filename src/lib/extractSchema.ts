@@ -3,7 +3,7 @@
 import type { Source } from '../types'
 
 export interface Extracted {
-  name: string; phones: string[]; email: string; insta: string; date: string; dateAlt: string; guests: string
+  name: string; phones: string[]; email: string; insta: string; date: string; dateAlt: string; hebrewDate: string; guests: string
   source: Source; city: string; venue: string; pkg: string; notes: string
   review: { field: string; reason: string }[]
 }
@@ -12,7 +12,7 @@ const str = { type: 'string' }
 export const EXTRACT_SCHEMA = {
   type: 'object',
   properties: {
-    name: str, phones: { type: 'array', items: str }, email: str, insta: str, date: str, dateAlt: str, guests: str,
+    name: str, phones: { type: 'array', items: str }, email: str, insta: str, date: str, dateAlt: str, hebrewDate: str, guests: str,
     source: { type: 'string', enum: ['instagram', 'facebook', 'tiktok', 'google', 'site', 'whatsapp', 'email', 'referral', 'other'] },
     city: str, venue: str, pkg: str, notes: str,
     review: {
@@ -24,11 +24,14 @@ export const EXTRACT_SCHEMA = {
       },
     },
   },
-  required: ['name', 'phones', 'email', 'insta', 'date', 'dateAlt', 'guests', 'source', 'city', 'venue', 'pkg', 'notes', 'review'],
+  required: ['name', 'phones', 'email', 'insta', 'date', 'dateAlt', 'hebrewDate', 'guests', 'source', 'city', 'venue', 'pkg', 'notes', 'review'],
   additionalProperties: false,
 }
 
-export const extractPrompt = (todayKey: string, text: string) => `\
+/** A field the photographer fixed after Claude read it; recent ones are shown to Claude as examples. */
+export interface Correction { field: string; read: string; fixed: string }
+
+export const extractPrompt = (todayKey: string, text: string, corrections: Correction[] = []) => `\
 You read an inquiry that a couple sent to an Israeli wedding photographer: screenshots of a WhatsApp,
 Instagram, Facebook or email conversation, and/or pasted text. Pull out the lead's details.
 
@@ -43,11 +46,16 @@ Rules:
   occurrence after the date the chat itself shows (e.g. "19 NOV 2025" above the messages), else after today (${todayKey}).
   A month followed by a two-digit number is month and year: "בנובמבר 26" = November 2026, not the 26th.
   If a likely day is given with doubt (e.g. "90% 10/11"), fill date with it and list date in review with the reason.
+- hebrewDate: if they gave a Hebrew-calendar date (e.g. 'ט"ו באב', 'כ"ג אלול תשפ"ז'), copy it exactly here
+  and leave date "" (it is converted with a Hebrew calendar). Else "".
 - dateAlt: when there is no exact day, what they wrote, normalized, e.g. "נובמבר 2026" or "יוני או יולי 2027". Else "".
 - venue: the hall, garden or place name. "החתונה בדוריה" means venue "דוריה" (drop the Hebrew prefix ב).
   If the place is a city or town, put it in city instead and leave venue "".
-- source: the channel the screenshot comes from (the app's look), or how they said they heard of her.
+- source: the channel the screenshot comes from, by the app's look: WhatsApp (chat bubbles, "הודעות ושיחות מוצפנות",
+  last seen / online under the name), Instagram ("View profile", @handle, "Active ... ago", Instagram icons), Facebook
+  Messenger (Messenger header, "You're friends on Facebook"), Gmail/email (subject line, From/To). If the couple wrote
+  that someone recommended her, source is referral. If you can't tell, "other" and list source in review.
 - guests: the number of guests as digits, or "".
 - notes: one or two short Hebrew sentences with what the couple asked for (budget, special requests).
-- review: every field you filled by guessing, with a short Hebrew reason. Leave it empty if everything was written plainly.
-${text ? `\nPasted text:\n${text}` : ''}`
+- review: every field you filled by guessing or read from blurry, cut-off or partly hidden text, with a short Hebrew reason. Leave it empty if everything was written plainly.
+${corrections.length ? `\nThe photographer corrected these readings before. Learn from them:\n${corrections.map(c => `- ${c.field}: you read "${c.read}", correct is "${c.fixed}"`).join('\n')}\n` : ''}${text ? `\nPasted text:\n${text}` : ''}`

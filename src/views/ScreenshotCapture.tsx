@@ -3,7 +3,8 @@ import { useStore, saveCouple, replaceCouples, removeCouple } from '../lib/store
 import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '../lib/model'
 import { thumbnail } from '../lib/images'
 import { extract } from '../lib/extract'
-import { extractLead, hasBackend } from '../lib/backend'
+import { extractLead, hasBackend, learn } from '../lib/backend'
+import { cleanLead } from '../lib/cleanLead'
 import { hasOcr, readImages } from '../lib/ocr'
 import type { Extracted } from '../lib/extractSchema'
 import { key, today } from '../lib/dates'
@@ -18,6 +19,7 @@ interface Form {
   venue: string; city: string; date: string; dateAlt: string; pkg: string; guests: string; notes: string
 }
 type Step = 'upload' | 'reading' | 'review' | 'empty'
+const LEARN = ['name', 'phone', 'email', 'insta', 'source', 'venue', 'city', 'date', 'dateAlt', 'pkg', 'guests'] as const
 
 const emptyForm = (): Form => ({ name: '', phone: '', email: '', insta: '', source: 'other', contact: key(today()), venue: '', city: '', date: '', dateAlt: '', pkg: '', guests: '', notes: '' })
 
@@ -44,7 +46,7 @@ function toCouple(f: Form, shot: string): Couple {
 /** Demo site without a backend: read the text in the browser, then the rule-based extractor. */
 async function readLocal(files: File[]): Promise<Extracted> {
   const x = extract(await readImages(files), true)
-  return { ...x, guests: x.guests ? String(x.guests) : '', review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })) }
+  return cleanLead({ ...x, hebrewDate: '', guests: x.guests ? String(x.guests) : '', review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })) })
 }
 
 export default function ScreenshotCapture({ inline = false, initial = [] as File[] }) {
@@ -56,6 +58,9 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   const [err, setErr] = useState('')
   const [form, setForm] = useState<Form>(emptyForm)
   const [why, setWhy] = useState<Record<string, string>>({})
+  // what Claude read, and the images it read, to learn from her fixes and to store the same images
+  const [readForm, setReadForm] = useState<Form | null>(null)
+  const [imgs, setImgs] = useState<string[]>([])
   const [dupSkip, setDupSkip] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showImg, setShowImg] = useState(false)
@@ -92,13 +97,16 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     setStep('reading'); setSlow(false); setErr('')
     const t = setTimeout(() => setSlow(true), 8000)
     try {
-      const x = !hasBackend && hasOcr ? await readLocal(files) : await extractLead(await Promise.all(files.map(f => thumbnail(f, 1600, 0.85))))
+      // 2000px keeps small chat text readable; the same images are stored in Drive on save
+      const images = hasBackend ? await Promise.all(files.map(f => thumbnail(f, 2000, 0.85))) : []
+      const x = !hasBackend && hasOcr ? await readLocal(files) : await extractLead(images)
       if (cancelled.current) return
-      const found = x.name || x.phones.length || x.email || x.insta || x.date
-      setForm({
+      const found = x.name || x.phones.length || x.email || x.insta || x.date || x.dateAlt
+      const f = {
         ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
         venue: x.venue, city: x.city, date: x.date, dateAlt: x.dateAlt ?? '', pkg: x.pkg, guests: x.guests, notes: x.notes,
-      })
+      }
+      setForm(f); setImgs(images); setReadForm(hasBackend ? f : null)
       setWhy(Object.fromEntries(x.review.map(r => [r.field, r.reason])))
       setStep(found ? 'review' : 'empty')
     } catch (e) {
@@ -120,7 +128,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   }
 
   function reset() {
-    setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr('')
+    setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr(''); setReadForm(null); setImgs([])
   }
   const finish = () => { if (inline) reset(); else closeCapture() }
 
@@ -139,7 +147,11 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     if (!canSave || saving) return
     setSaving(true)
     // Full-size originals go to Drive (JPEG up to 2000px keeps text readable and the request small)
-    const originals = (await Promise.all(files.map(f => thumbnail(f, 2000, 0.85).catch(() => '')))).filter(Boolean)
+    const originals = imgs.length ? imgs : (await Promise.all(files.map(f => thumbnail(f, 2000, 0.85).catch(() => '')))).filter(Boolean)
+    if (readForm) {
+      const fixes = LEARN.filter(k => readForm[k].trim() !== form[k].trim()).map(k => ({ field: k, read: readForm[k], fixed: form[k] }))
+      if (fixes.length) learn(fixes).catch(() => {}) // learning is best-effort; the lead itself is saved below
+    }
     const shot = !hasBackend && files[0] ? await thumbnail(files[0]).catch(() => '') : ''
     let c = toCouple(form, shot)
     if (merge && dup) {
