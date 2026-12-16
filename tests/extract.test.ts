@@ -46,6 +46,42 @@ O Message...`, true)
     expect([x.venue, x.city]).toEqual(['וויט', 'פרדס חנה'])
     expect(x.date.slice(5)).toBe('10-15')
   })
+  it('WhatsApp chat from an Instagram ad: name from the contact line, date from the message, no system text', () => {
+    const x = extract(`13:45
+27 >
+נועה לוי כלה 23...
+ההודעות והשיחות מוצפנות מקצה לקצה, ורק האנשים בצ'אט הזה יכולים לקרוא אותן, להאזין להן ולשתף אותן. מידע נוסף
+נועה לוי כלה 23.10 ברשימת אנשי הקשר.
+מודעה באינסטגרם
+הצגת הפרטים
+היי :) קודם כל המון מזל טוב! מתי ואיפה החתונה?
+מבטיחה לחזור אליכם בקרוב, ועד שאחזור אליכם, מוזמנים להציץ אתר שלי
+הודעת פתיחה אוטומטית
+לאתר האינטרנט
+היי אנחנו מתחתנים בקרוב ונשמח לשמוע פרטים על צילום חתונה :)
+החתונה ב23.11 באולם אקו בחדרה
+20:37
+הצ'אט הזה התחיל ממודעה ב-Meta. השיתוף של נתונים לגבי פעילויות שקשורות ללקוחות מופעל. ניהול
+מדהים אני פנויה איזה כיף`, true)
+    expect(x.name).toBe('נועה לוי')
+    expect(x.date.slice(5)).toBe('11-23')
+    expect([x.venue, x.city]).toEqual(['אולם אקו', 'חדרה'])
+    expect(x.notes).toContain('אנחנו מתחתנים בקרוב')
+    expect(x.notes).not.toMatch(/מוצפנות|אנשי הקשר|מזל טוב/)
+  })
+  it('the same chat read by Tesseract (noisier): still the contact name', () => {
+    const x = extract(`‏>27 יי נועה לוי כלה ...23 ® ‎x‏ |
+האנשים בצ'אט הזה יכולים לקרוא אותן, להאזין
+להן ולשתף אותן. מידע נוסף
+נועה לוי כלה 23.10 ברשימת אנשי הקשר.
+היי אנחנו מתחתנים בקרוב ונשמח
+החתונה ב23.11 באולם אקו בחדרה`, true)
+    expect(x.name).toBe('נועה לוי')
+    expect(x.date.slice(5)).toBe('11-23')
+  })
+  it('"אנחנו מתחתנים" is not a name', () => {
+    expect(extract('היי אנחנו מתחתנים בקרוב ונשמח לשמוע פרטים').name).not.toBe('מתחתנים')
+  })
   it('does not take a noisy OCR handle', () => {
     expect(extract(IG, true).insta).toBe('')
   })
