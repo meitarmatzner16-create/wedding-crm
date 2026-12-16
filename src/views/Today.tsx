@@ -3,7 +3,7 @@ import { allReminders, coupleName, missingDate, SOURCES, stageLabel, type Remind
 import { DAYS, daysFrom, fmt, key, fmtShort, fmtWait, hoursSince, parse, relDays, today, upcomingHolidays } from '../lib/dates'
 import { markDone, snooze } from '../lib/actions'
 import { openCapture, openCouple } from '../lib/ui'
-import { retryPendingSheet } from '../lib/sheetSync'
+import { hasBackend } from '../lib/backend'
 
 function RemRow({ r }: { r: Reminder }) {
   const n = daysFrom(r.due)
@@ -38,7 +38,6 @@ export default function Today() {
   const hols = upcomingHolidays(t, 30)
   const tk = key(t)
   const shotsToday = couples.filter(c => c.viaShot === tk).length
-  const pending = couples.filter(c => c.sheet === 'pending').length
   const total = late.length + now.length + waiting.length
 
   return (
@@ -86,12 +85,6 @@ export default function Today() {
         </div>
 
         <aside className="col">
-          {pending > 0 && (
-            <div className="merge" role="alert">
-              <p><strong>{pending === 1 ? 'ליד אחד לא נשמר לטבלה' : `${pending} לידים לא נשמרו לטבלה`}.</strong> {settings.sheetUrl ? 'הם נשמרו במערכת וישלחו שוב כשהחיבור יחזור.' : 'הטבלה בדרייב עוד לא מחוברת. מחברים אותה במסך התבניות.'}</p>
-              {settings.sheetUrl && <div className="actions"><button className="btn sm" onClick={() => retryPendingSheet()}>נסי שוב</button></div>}
-            </div>
-          )}
           <section className="panel shots">
             <div>
               <h2>נקלטו היום מתמונה: {shotsToday}</h2>
@@ -142,7 +135,7 @@ export default function Today() {
           )}
         </aside>
       </div>
-      <p className="sample">נתוני דוגמה לאב-הטיפוס. שום חשבון עוד לא מחובר.</p>
+      {!hasBackend && <p className="sample">נתוני דוגמה (מצב פיתוח). שום חשבון לא מחובר.</p>}
     </div>
   )
 }

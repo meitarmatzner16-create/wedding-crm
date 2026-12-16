@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, saveCouple, replaceCouples, removeCouple } from '../lib/store'
-import { blankCouple, coupleName, mergeCouples, sameCouple, SOURCES } from '../lib/model'
-import { extract } from '../lib/extract'
-import { readImages, thumbnail } from '../lib/ocr'
-import { appendToSheet, removeFromSheet } from '../lib/sheet'
+import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '../lib/model'
+import { thumbnail } from '../lib/images'
+import { extractLead, hasBackend } from '../lib/backend'
 import { key, today } from '../lib/dates'
 import { closeCapture, openCouple, showToast } from '../lib/ui'
 import type { Couple, Source } from '../types'
@@ -44,7 +43,6 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   const [files, setFiles] = useState<File[]>([])
   const [urls, setUrls] = useState<string[]>([])
   const [step, setStep] = useState<Step>('upload')
-  const [progress, setProgress] = useState(0)
   const [slow, setSlow] = useState(false)
   const [err, setErr] = useState('')
   const [form, setForm] = useState<Form>(emptyForm)
@@ -82,18 +80,18 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
 
   async function read() {
     cancelled.current = false
-    setStep('reading'); setProgress(0); setSlow(false); setErr('')
+    setStep('reading'); setSlow(false); setErr('')
     const t = setTimeout(() => setSlow(true), 8000)
     try {
-      const text = await readImages(files, setProgress)
+      const images = await Promise.all(files.map(f => thumbnail(f, 1600, 0.85)))
+      const x = await extractLead(images)
       if (cancelled.current) return
-      const x = extract(text, true)
       const found = x.name || x.phones.length || x.email || x.insta || x.date
       setForm({
         ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
-        venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests ? String(x.guests) : '', notes: x.notes,
+        venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests, notes: x.notes,
       })
-      setWhy(x.why)
+      setWhy(Object.fromEntries(x.review.map(r => [r.field, r.reason])))
       setStep(found ? 'review' : 'empty')
     } catch (e) {
       if (cancelled.current) return
@@ -116,41 +114,29 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   const draft = toCouple(form, '')
   const dup = !dupSkip ? couples.map(c => ({ c, why: sameCouple(c, draft) })).find(x => x.why) : undefined
   const canSave = !!form.name.trim() && !!(form.phone.trim() || form.email.trim() || form.insta.trim())
+  // two couples on the same date: a warning only, never a block
+  const clash = form.date ? couples.filter(c => c.date === form.date && c.dateFinal && si(c.stage) >= si('closed')) : []
 
   async function save(merge: boolean) {
     if (!canSave || saving) return
     setSaving(true)
-    const shot = files[0] ? await thumbnail(files[0]).catch(() => '') : ''
+    // Full-size originals go to Drive (JPEG up to 2000px keeps text readable and the request small)
+    const originals = (await Promise.all(files.map(f => thumbnail(f, 2000, 0.85).catch(() => '')))).filter(Boolean)
+    const shot = !hasBackend && files[0] ? await thumbnail(files[0]).catch(() => '') : ''
     let c = toCouple(form, shot)
     if (merge && dup) {
       c = { ...mergeCouples(dup.c, c), shot: dup.c.shot || shot, viaShot: key(today()) }
-      replaceCouples([c], [])
+      replaceCouples([c], [], dup.c.shot ? [] : originals)
     } else {
-      saveCouple(c, { undoable: true })
+      saveCouple(c, { undoable: true, originals })
     }
-    const toSheet = settings.saveToSheet && !merge
-    let sheetOk = false
-    if (toSheet && settings.sheetUrl) {
-      try {
-        // Full-size originals for Drive (JPEG up to 2000px keeps text readable and the request small)
-        const originals = await Promise.all(files.map(f => thumbnail(f, 2000, 0.85).catch(() => '')))
-        await appendToSheet(settings.sheetUrl, c, originals.filter(Boolean))
-        sheetOk = true
-      } catch { sheetOk = false }
-    }
-    if (toSheet) saveCouple({ ...c, sheet: sheetOk ? 'saved' : 'pending' })
     const name = coupleName(c)
     const id = c.id
     const links = [
-      ...(sheetOk && settings.sheetLink ? [{ label: 'פתח בטבלה', href: settings.sheetLink }] : []),
+      ...(settings.sheetLink ? [{ label: 'פתח בטבלה', href: settings.sheetLink }] : []),
       { label: 'פתח כרטיס', onClick: () => openCouple(id) },
     ]
-    const undoFn = merge ? true : () => { removeCouple(id); if (sheetOk) removeFromSheet(settings.sheetUrl, id).catch(() => {}) }
-    showToast(
-      merge ? `${name}: הפרטים מוזגו לכרטיס הקיים`
-        : sheetOk ? `${name} נשמרו לטבלה ולמערכת`
-        : toSheet ? `${name} נשמרו במערכת. עוד לא נשמרו לטבלה` : `${name} נשמרו במערכת`,
-      undoFn, links)
+    showToast(merge ? `${name}: הפרטים מוזגו לכרטיס הקיים` : `${name} נשמרו`, merge ? true : () => removeCouple(id), links)
     setSaving(false)
     finish()
   }
@@ -190,7 +176,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
               ))}
             </ul>
           )}
-          <p className="hint">אפשר כמה תמונות של אותה שיחה (עד {MAX_FILES}). התמונה נקראת כאן בדפדפן. אחרי השמירה היא נשמרת גם בדרייב, בתיקייה "צילומי פניות".</p>
+          <p className="hint">אפשר כמה תמונות של אותה שיחה (עד {MAX_FILES}). Claude קורא את התמונה ומציע את הפרטים לבדיקה. אחרי השמירה התמונה נשמרת בדרייב, בתיקייה "צילומי פניות".</p>
           <div className="actions">
             <button className="btn" disabled={!files.length} onClick={read}>קרא את התמונה</button>
             <button className="btn ghost" onClick={() => { setForm(emptyForm()); setStep('review') }}>מלאי ידנית</button>
@@ -203,8 +189,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
           <div className="shot-col">{urls[0] && <img src={urls[0]} alt="התמונה שנקראת" />}</div>
           <div role="status" aria-live="polite" className="reading-txt">
             <p><strong>{slow ? 'עוד רגע, התמונה ארוכה…' : 'קוראת את התמונה…'}</strong></p>
-            <div className="bar"><span style={{ width: Math.round(progress * 100) + '%' }} /></div>
-            <p className="hint">בפעם הראשונה זה לוקח קצת יותר, כי נטען מנוע הקריאה.</p>
+            <p className="hint">זה לוקח כמה שניות.</p>
             <div className="skel"><i /><i /><i /><i /></div>
             <button className="btn ghost" onClick={() => { cancelled.current = true; setStep('upload') }}>ביטול</button>
           </div>
@@ -260,10 +245,10 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
               </div>
             )}
             {!canSave && <p className="hint">כדי לשמור צריך שם ולפחות דרך אחת ליצור קשר (טלפון, מייל או אינסטגרם).</p>}
-            {settings.saveToSheet && !settings.sheetUrl && <p className="hint">הטבלה בדרייב עוד לא מחוברת, אז הזוג והתמונה יישמרו רק במערכת. מחברים אותה במסך התבניות.</p>}
+            {clash.length > 0 && <p className="warn">שימי לב: בתאריך הזה כבר יש חתונה סגורה ({clash.map(coupleName).join(', ')}).</p>}
             <div className="actions end">
               <button type="button" className="btn ghost" onClick={finish}>ביטול</button>
-              <button className="btn" disabled={!canSave || saving || !!dup}>{saving ? 'שומרת…' : settings.saveToSheet && settings.sheetUrl ? 'שמור לטבלה ולמערכת' : 'שמור במערכת'}</button>
+              <button className="btn" disabled={!canSave || saving || !!dup}>{saving ? 'שומרת…' : 'שמור'}</button>
             </div>
           </div>
         </form>

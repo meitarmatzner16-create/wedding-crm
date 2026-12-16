@@ -8,28 +8,29 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predev": "node scripts/copy-ocr.mjs",
-    "prebuild": "node scripts/copy-ocr.mjs"
+    "build:gas": "tsc -b && vite build && node scripts/build-gas.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hebcal/core": "^5.8.0",
-    "@tesseract.js-data/eng": "^1.0.0",
-    "@tesseract.js-data/heb": "^1.0.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "tesseract.js": "^6.0.1"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
+    "@types/google-apps-script": "^2.0.19",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.30.1",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }

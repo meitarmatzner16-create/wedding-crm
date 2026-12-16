@@ -3,7 +3,7 @@ export type StageId =
   | 'design' | 'confess' | 'wedding' | 'editing' | 'delivered'
   | 'lost' | 'cancelled'
 
-export type Source = 'instagram' | 'whatsapp' | 'email' | 'referral' | 'other'
+export type Source = 'instagram' | 'facebook' | 'tiktok' | 'google' | 'site' | 'whatsapp' | 'email' | 'referral' | 'other'
 
 export interface Phone { n: string; who: string }
 
@@ -45,25 +45,26 @@ export interface Couple {
   cancelNote?: string
   meetingAt?: string         // YYYY-MM-DD
   nextPlan?: string          // YYYY-MM-DD: something scheduled with the couple
+  lastReplyAt?: string       // YYYY-MM-DD: the couple last wrote back (restarts sales follow-up)
+  designAt?: string          // YYYY-MM-DD: planning call date
+  deposit?: number | null    // agreed deposit, ₪
+  depositPaid?: boolean
   notes: string
   sums: { sales?: Summary; design?: Summary }
   contract: { status: 'none' | 'draft' | 'sent' | 'signed'; sentAt?: string; signedAt?: string; text?: string; review?: boolean }
   gallery: { url: string; at?: string }
   msgs: Msg[]
   rem: Record<string, RemState>
-  shot?: string          // source screenshot (downscaled data URL)
+  shot?: string          // source screenshot: data URL until saved, then a Drive link
   viaShot?: string       // YYYY-MM-DD when captured from a screenshot
-  sheet?: 'saved' | 'pending' | 'off'
 }
 
 export interface Settings {
   tpl: Record<string, string>
   contractTpl: string
   designFormat: string
-  nContract: number   // days until unsigned-contract reminder (Q5)
+  nContract: number   // work days until unsigned-contract reminder (Q5)
   xWeeks: number      // weeks before wedding for design-call reminder (Q6)
   friday: boolean     // count Friday as a work day (Q1)
-  saveToSheet: boolean // also append captured leads to the Google Sheet
-  sheetUrl: string     // Apps Script web app URL that appends rows
   sheetLink: string    // link to open the sheet itself
 }

@@ -19,7 +19,8 @@ export const si = (s: StageId) => STAGES.findIndex(x => x.id === s)
 export const isSales = (s: StageId) => si(s) >= 0 && si(s) < si('closed')
 
 export const SOURCES: Record<Source, string> = {
-  instagram: 'אינסטגרם', whatsapp: 'וואטסאפ', email: 'מייל', referral: 'המלצה', other: 'אחר',
+  instagram: 'אינסטגרם', facebook: 'פייסבוק', tiktok: 'טיקטוק', google: 'גוגל', site: 'אתר',
+  whatsapp: 'וואטסאפ', email: 'מייל', referral: 'המלצה', other: 'אחר',
 }
 export const LOST_REASONS = ['מחיר', 'התאריך תפוס', 'בחרו צלם/ת אחר/ת', 'לא ענו', 'אחר']
 
@@ -34,7 +35,7 @@ export const stageDate = (c: Couple, s: StageId) => {
 // Every reminder is computed from a pipeline event or the wedding date and is
 // never set by hand, so moving the date or the stage updates everything.
 
-export type RemType = 'follow' | 'contract' | 'design' | 'confess' | 'edit' | 'deliver'
+export type RemType = 'follow' | 'follow2' | 'stale' | 'contract' | 'deposit' | 'balance' | 'design' | 'confess' | 'edit' | 'deliver'
 export interface Reminder {
   c: Couple
   type: RemType
@@ -44,7 +45,11 @@ export interface Reminder {
 }
 export const REM_LABEL: Record<RemType, string> = {
   follow: 'מעקב אחרי פגישת מכירה',
+  follow2: 'מעקב שני אחרי פגישת מכירה',
+  stale: '3 שבועות בלי התקדמות: להעביר ל"לא נסגר"?',
   contract: 'החוזה עוד לא נחתם',
+  deposit: 'המקדמה עוד לא התקבלה',
+  balance: 'לגבות את היתרה עד יום החתונה',
   design: 'לתאם שיחת איפיון',
   confess: 'לתאם שיחת וידוי',
   edit: 'בדיקת התקדמות העריכה',
@@ -59,28 +64,41 @@ export function reminders(c: Couple, s: Settings): Reminder[] {
   const i = si(c.stage)
   if (i < 0) return out // lost / cancelled: nothing open
   const st = c.rem || {}
-  const push = (type: RemType, due: Date, tpl?: string) => {
+  // since: a "done" mark older than this date no longer counts (the cycle restarted)
+  const push = (type: RemType, due: Date, tpl?: string, since?: string) => {
     const r = st[type] || {}
-    if (r.done) return
+    if (r.done && (!since || r.done >= since)) return
     const sn = parse(r.snooze)
     out.push({ c, type, due: maxD(due, sn), label: REM_LABEL[type], tpl })
   }
 
-  // F3: 7 days after the sales meeting, unless something is set in the next 30 days
+  // F3: 7 and 14 days after the sales meeting or the couple's last reply, then at 21
+  // suggest "not closed" (never automatic). Skipped while something is set in the next 30 days.
   if (c.stage === 'meeting' && c.meetingAt) {
-    const due = addDays(parse(c.meetingAt)!, 7)
+    const base = [c.meetingAt, c.lastReplyAt].filter(Boolean).sort().pop()!
     const np = parse(c.nextPlan)
     const planned = np && daysFrom(np) >= 0 && daysFrom(np) <= 30
-    if (!planned) push('follow', due, 'follow')
+    if (!planned) {
+      push('follow', addDays(parse(base)!, 7), 'follow', base)
+      push('follow2', addDays(parse(base)!, 14), 'follow', base)
+      push('stale', addDays(parse(base)!, 21), undefined, base)
+    }
   }
-  // F4: contract not signed after N days
+  // F4: contract not signed after N work days
   if (c.stage === 'contract' && c.contract.sentAt && c.contract.status !== 'signed') {
-    push('contract', addDays(parse(c.contract.sentAt)!, s.nContract), 'contract')
+    push('contract', addWorkdays(parse(c.contract.sentAt)!, s.nContract, s.friday), 'contract')
+  }
+  // Deposit not received 3 work days after closing
+  const closedAt = stageDate(c, 'closed')
+  if (i >= si('closed') && c.depositPaid === false && closedAt) {
+    push('deposit', addWorkdays(closedAt, 3, s.friday), 'deposit')
   }
 
   const w = c.date && c.dateFinal ? parse(c.date) : null
   if (!w) return out
-  const closedAt = stageDate(c, 'closed')
+
+  // Balance is due on the wedding day: reminder 7 days before
+  if (c.price && i >= si('closed')) push('balance', maxD(addDays(w, -7), closedAt), 'balance')
 
   // F5: design call, X weeks before. Skipped if closed less than 7 days before.
   if (c.stage === 'closed') {
@@ -120,6 +138,8 @@ export const TPL_LABEL: Record<string, string> = {
   first: 'תשובה לפנייה חדשה',
   follow: 'מעקב אחרי פגישה',
   contract: 'תזכורת עדינה לחוזה',
+  deposit: 'תזכורת למקדמה',
+  balance: 'תזכורת ליתרה',
   design: 'הזמנה לשיחת איפיון',
   confess: 'הזמנה לשיחת וידוי',
   deliver: 'מסירת התמונות',
@@ -134,6 +154,8 @@ export function fillTemplate(t: string, c: Couple) {
     .replaceAll('{חבילה}', c.pkg || '')
     .replaceAll('{מחיר}', c.price ? c.price.toLocaleString('he-IL') : '')
     .replaceAll('{גלריה}', c.gallery.url || '')
+    .replaceAll('{מקדמה}', c.deposit ? c.deposit.toLocaleString('he-IL') : '')
+    .replaceAll('{יתרה}', c.price ? (c.price - (c.depositPaid ? c.deposit || 0 : 0)).toLocaleString('he-IL') : '')
 }
 
 /** Template that fits where the couple is now. */

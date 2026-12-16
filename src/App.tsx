@@ -9,7 +9,6 @@ import Pipeline from './views/Pipeline'
 import Templates from './views/Templates'
 import CoupleCard from './views/CoupleCard'
 import ScreenshotCapture from './views/ScreenshotCapture'
-import { retryPendingSheet } from './lib/sheetSync'
 
 const VIEWS = [
   { id: 'today', label: 'היום' },
@@ -26,7 +25,7 @@ const fromHash = (): View => {
 
 export default function App() {
   const [view, setView] = useState<View>(fromHash)
-  const { couples, settings } = useStore()
+  const { couples, settings, loaded, error } = useStore()
   const openId = useOpen()
   const toast = useToast()
   const capture = useCapture()
@@ -53,16 +52,12 @@ export default function App() {
     return () => removeEventListener('paste', onPaste)
   }, [capture])
 
-  // Rows that didn't reach the sheet are sent again when the connection returns
-  useEffect(() => {
-    retryPendingSheet()
-    addEventListener('online', retryPendingSheet)
-    return () => removeEventListener('online', retryPendingSheet)
-  }, [])
-
   const due = allReminders(couples, settings).filter(r => daysFrom(r.due) <= 0).length
   const newLeads = couples.filter(c => c.stage === 'lead' && !c.firstReplyAt).length
   const badge: Partial<Record<View, number>> = { today: due, leads: newLeads }
+
+  if (!loaded) return <p className="wrap" role="status">טוענת את הנתונים מהטבלה…</p>
+  if (error) return <p className="wrap warn" role="alert">לא הצלחתי לקרוא את הטבלה: {error}</p>
 
   return (
     <>
