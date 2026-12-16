@@ -13,7 +13,7 @@ export async function retryPendingSheet(): Promise<number> {
   if (!settings.sheetUrl) return 0
   let n = 0
   for (const c of couples.filter(x => x.sheet === 'pending')) {
-    try { await appendToSheet(settings.sheetUrl, c); saveCouple({ ...c, sheet: 'saved' }); n++ } catch { break }
+    try { await appendToSheet(settings.sheetUrl, c, c.shot ? [c.shot] : []); saveCouple({ ...c, sheet: 'saved' }); n++ } catch { break }
   }
   if (n) showToast(n === 1 ? 'ליד אחד נשלח לטבלה' : `${n} לידים נשלחו לטבלה`)
   return n

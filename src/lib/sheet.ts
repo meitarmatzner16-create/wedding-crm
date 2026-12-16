@@ -27,7 +27,7 @@ export function sheetRow(c: Couple): Record<string, string> {
 export const rowAsTsv = (c: Couple) =>
   Object.entries(sheetRow(c)).filter(([k]) => k !== 'מזהה במערכת').map(([, v]) => v.replace(/[\t\n]/g, ' ')).join('\t')
 
-export async function appendToSheet(url: string, c: Couple) {
+export async function appendToSheet(url: string, c: Couple, images: string[] = []) {
   if (!/^https:\/\/script\.google\.com\//.test(url)) throw new Error('no-url')
   // Apps Script answers through a redirect that browsers can't read across
   // sites, so the request is sent "no-cors" as plain text. A network error
@@ -36,7 +36,7 @@ export async function appendToSheet(url: string, c: Couple) {
     method: 'POST',
     mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'append', row: sheetRow(c) }),
+    body: JSON.stringify({ action: 'append', row: sheetRow(c), images }),
   })
 }
 

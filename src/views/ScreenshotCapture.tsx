@@ -131,7 +131,12 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     const toSheet = settings.saveToSheet && !merge
     let sheetOk = false
     if (toSheet && settings.sheetUrl) {
-      try { await appendToSheet(settings.sheetUrl, c); sheetOk = true } catch { sheetOk = false }
+      try {
+        // Full-size originals for Drive (JPEG up to 2000px keeps text readable and the request small)
+        const originals = await Promise.all(files.map(f => thumbnail(f, 2000, 0.85).catch(() => '')))
+        await appendToSheet(settings.sheetUrl, c, originals.filter(Boolean))
+        sheetOk = true
+      } catch { sheetOk = false }
     }
     if (toSheet) saveCouple({ ...c, sheet: sheetOk ? 'saved' : 'pending' })
     const name = coupleName(c)
@@ -185,7 +190,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
               ))}
             </ul>
           )}
-          <p className="hint">אפשר כמה תמונות של אותה שיחה (עד {MAX_FILES}). התמונה נקראת כאן בדפדפן ולא נשלחת לשום שירות.</p>
+          <p className="hint">אפשר כמה תמונות של אותה שיחה (עד {MAX_FILES}). התמונה נקראת כאן בדפדפן. אחרי השמירה היא נשמרת גם בדרייב, בתיקייה "צילומי פניות".</p>
           <div className="actions">
             <button className="btn" disabled={!files.length} onClick={read}>קרא את התמונה</button>
             <button className="btn ghost" onClick={() => { setForm(emptyForm()); setStep('review') }}>מלאי ידנית</button>
@@ -255,7 +260,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
               </div>
             )}
             {!canSave && <p className="hint">כדי לשמור צריך שם ולפחות דרך אחת ליצור קשר (טלפון, מייל או אינסטגרם).</p>}
-            {settings.saveToSheet && !settings.sheetUrl && <p className="hint">הטבלה בדרייב עוד לא מחוברת, אז הזוג יישמר רק במערכת. מחברים אותה במסך התבניות.</p>}
+            {settings.saveToSheet && !settings.sheetUrl && <p className="hint">הטבלה בדרייב עוד לא מחוברת, אז הזוג והתמונה יישמרו רק במערכת. מחברים אותה במסך התבניות.</p>}
             <div className="actions end">
               <button type="button" className="btn ghost" onClick={finish}>ביטול</button>
               <button className="btn" disabled={!canSave || saving || !!dup}>{saving ? 'שומרת…' : settings.saveToSheet && settings.sheetUrl ? 'שמור לטבלה ולמערכת' : 'שמור במערכת'}</button>

@@ -13,8 +13,16 @@
  * the sheet doesn't matter. A header the site doesn't know stays empty.
  * If there is no "מזהה במערכת" column, one is added at the end; it lets the
  * site undo a row it just added.
+ *
+ * Images: the original image of the inquiry is saved to Drive, in a folder
+ * "צילומי פניות" next to this sheet (created on first use). Its link goes to a
+ * column named "קישור לתמונה" if there is one, otherwise to the end of "הערות".
+ *
+ * After changing this code: Deploy > Manage deployments > edit (pencil) >
+ * Version: New version > Deploy. The URL stays the same.
  */
 var SHEET_NAME = 'לקוחות';
+var IMAGES_FOLDER = 'צילומי פניות';
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -38,17 +46,43 @@ function doPost(e) {
       return json_({ ok: true });
     }
 
+    var links = saveImages_(body.images || [], body.row['שם הלקוח/ה'] || 'ליד');
+    if (links.length) {
+      var linkCol = findCol_(headers, 'קישור לתמונה');
+      var text = links.join(' ');
+      if (linkCol >= 0) body.row['קישור לתמונה'] = text;
+      else body.row['הערות'] = [body.row['הערות'], 'תמונה: ' + text].filter(String).join(' · ');
+    }
+
     var row = headers.map(function (h) {
       for (var k in body.row) if (same_(h, k)) return body.row[k];
       return '';
     });
     sh.appendRow(row);
-    return json_({ ok: true });
+    return json_({ ok: true, images: links });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Saves data-URL images to the folder next to the sheet; returns their links. */
+function saveImages_(images, name) {
+  if (!images.length) return [];
+  var file = DriveApp.getFileById(SpreadsheetApp.getActive().getId());
+  var parents = file.getParents();
+  var parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  var it = parent.getFoldersByName(IMAGES_FOLDER);
+  var folder = it.hasNext() ? it.next() : parent.createFolder(IMAGES_FOLDER);
+  var stamp = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH-mm');
+  return images.map(function (d, i) {
+    var m = String(d).match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+    if (!m) return '';
+    var ext = m[1].split('/')[1].replace('jpeg', 'jpg');
+    var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], stamp + ' ' + name + (images.length > 1 ? ' ' + (i + 1) : '') + '.' + ext);
+    return folder.createFile(blob).getUrl();
+  }).filter(String);
 }
 
 function norm_(s) { return String(s).replace(/[\s\/\\\-_:.]/g, '').toLowerCase(); }

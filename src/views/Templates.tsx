@@ -59,7 +59,7 @@ export default function Templates() {
           </section>
           <section className="panel" id="sheet">
             <h2>טבלה בדרייב</h2>
-            <p className="hint">ליד שנקלט מתמונה נכתב גם כשורה חדשה בטבלה "CRM לקוחות - צילום חתונות".</p>
+            <p className="hint">ליד שנקלט מתמונה נכתב גם כשורה חדשה בטבלה "CRM לקוחות - צילום חתונות", והתמונה נשמרת בדרייב בתיקייה "צילומי פניות" שליד הטבלה.</p>
             <div className="fields one">
               <label className="check"><input id="s-tosheet" type="checkbox" checked={settings.saveToSheet} onChange={e => set({ saveToSheet: e.target.checked })} />לשמור גם לטבלה בדרייב</label>
               <label>כתובת החיבור (Web app URL)
@@ -76,7 +76,8 @@ export default function Templates() {
                 <li>פותחים את הטבלה בדרייב, ובתפריט: תוספים ← Apps Script.</li>
                 <li>מוחקים את מה שיש שם ומדביקים את הקוד (כפתור ההעתקה למטה). שומרים.</li>
                 <li>פריסה ← פריסה חדשה ← סוג: אפליקציית אינטרנט. הפעלה בתור: אני. גישה: כל אחד.</li>
-                <li>מאשרים את ההרשאות ומעתיקים את כתובת ה-Web app לשדה למעלה.</li>
+                <li>מאשרים את ההרשאות (גישה לטבלה ולדרייב) ומעתיקים את כתובת ה-Web app לשדה למעלה.</li>
+                <li>כשהקוד מתעדכן: פריסה ← ניהול פריסות ← עריכה ← גרסה חדשה. הכתובת לא משתנה.</li>
               </ol>
               <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(APPS_SCRIPT).then(() => showToast('הקוד הועתק'), () => showToast('ההעתקה נחסמה'))}>העתק את הקוד</button>
             </details>
