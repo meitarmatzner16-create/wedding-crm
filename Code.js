@@ -11497,6 +11497,111 @@ ${text}` : ""}`;
     };
   }
 
+  // src/lib/extract.ts
+  var MONTHS = ["\u05D9\u05E0\u05D5\u05D0\u05E8", "\u05E4\u05D1\u05E8\u05D5\u05D0\u05E8", "\u05DE\u05E8\u05E5", "\u05D0\u05E4\u05E8\u05D9\u05DC", "\u05DE\u05D0\u05D9", "\u05D9\u05D5\u05E0\u05D9", "\u05D9\u05D5\u05DC\u05D9", "\u05D0\u05D5\u05D2\u05D5\u05E1\u05D8", "\u05E1\u05E4\u05D8\u05DE\u05D1\u05E8", "\u05D0\u05D5\u05E7\u05D8\u05D5\u05D1\u05E8", "\u05E0\u05D5\u05D1\u05DE\u05D1\u05E8", "\u05D3\u05E6\u05DE\u05D1\u05E8"];
+  var CITIES = ["\u05EA\u05DC \u05D0\u05D1\u05D9\u05D1", "\u05D9\u05E8\u05D5\u05E9\u05DC\u05D9\u05DD", "\u05D7\u05D9\u05E4\u05D4", "\u05D1\u05D0\u05E8 \u05E9\u05D1\u05E2", "\u05E8\u05D7\u05D5\u05D1\u05D5\u05EA", "\u05E8\u05D0\u05E9\u05D5\u05DF \u05DC\u05E6\u05D9\u05D5\u05DF", "\u05E0\u05EA\u05E0\u05D9\u05D4", "\u05D4\u05E8\u05E6\u05DC\u05D9\u05D4", "\u05E8\u05E2\u05E0\u05E0\u05D4", "\u05DB\u05E4\u05E8 \u05E1\u05D1\u05D0", "\u05DE\u05D5\u05D3\u05D9\u05E2\u05D9\u05DF", "\u05D0\u05E9\u05D3\u05D5\u05D3", "\u05D0\u05E9\u05E7\u05DC\u05D5\u05DF", "\u05D9\u05E4\u05D5", "\u05E6\u05E4\u05EA", "\u05E7\u05D9\u05E1\u05E8\u05D9\u05D4", "\u05D6\u05DB\u05E8\u05D5\u05DF \u05D9\u05E2\u05E7\u05D1", "\u05E4\u05EA\u05D7 \u05EA\u05E7\u05D5\u05D5\u05D4", "\u05D7\u05D5\u05DC\u05D5\u05DF", "\u05D1\u05EA \u05D9\u05DD", "\u05E8\u05DE\u05EA \u05D2\u05DF", "\u05D2\u05D1\u05E2\u05EA\u05D9\u05D9\u05DD", "\u05D4\u05D5\u05D3 \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05E8\u05DE\u05EA \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05DB\u05E8\u05DE\u05D9\u05D0\u05DC", "\u05E0\u05D4\u05E8\u05D9\u05D4", "\u05E2\u05E4\u05D5\u05DC\u05D4", "\u05D8\u05D1\u05E8\u05D9\u05D4", "\u05D0\u05D9\u05DC\u05EA", "\u05D9\u05E7\u05E0\u05E2\u05DD", "\u05D1\u05E0\u05D9\u05DE\u05D9\u05E0\u05D4", "\u05E9\u05D5\u05D4\u05DD", "\u05E7\u05E8\u05D9\u05D9\u05EA \u05D0\u05D5\u05E0\u05D5", "\u05E0\u05E1 \u05E6\u05D9\u05D5\u05E0\u05D4", "\u05D2\u05D3\u05E8\u05D4", "\u05D9\u05D1\u05E0\u05D4", "\u05E2\u05DB\u05D5"];
+  var PKGS = ["\u05E1\u05D8\u05D9\u05DC\u05E1", "\u05D5\u05D9\u05D3\u05D0\u05D5", "\u05DE\u05D2\u05E0\u05D8\u05D9\u05DD", "\u05D0\u05DC\u05D1\u05D5\u05DD", "\u05E8\u05D7\u05E4\u05DF", "\u05D8\u05E8\u05D5\u05DD \u05D7\u05EA\u05D5\u05E0\u05D4", "\u05E6\u05D9\u05DC\u05D5\u05DE\u05D9 \u05D7\u05D5\u05E5", "\u05DE\u05D2\u05E0\u05D8"];
+  var NOT_NAME = /whatsapp|instagram|online|מחובר|מקליד|הודעה|היום|אתמול|הקלד|הקלידו|הודעות|שיחה|מוצפנות|תמונה|קול|חיפוש|chat|gmail|inbox|שלום|היי|תודה|חתונה|אנחנו|מתחתנים/i;
+  var EN_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  function nextOccurrence(d2, m2, y2, from = today()) {
+    const t2 = from;
+    let year = y2 ?? t2.getFullYear();
+    if (y2 && y2 < 100) year = 2e3 + y2;
+    let dt2 = new Date(year, m2, d2);
+    if (!y2 && dt2 < t2) dt2 = new Date(year + 1, m2, d2);
+    return dt2.getMonth() === m2 && dt2.getDate() === d2 ? key(dt2) : "";
+  }
+  function instaName(text) {
+    const lines = text.split("\n").map((l2) => l2.trim());
+    const at2 = lines.findIndex((l2) => /view profile|הצגת הפרופיל|לצפייה בפרופיל/i.test(l2));
+    for (let i2 = at2 - 1; at2 > 0 && i2 >= Math.max(0, at2 - 3); i2--) {
+      const words2 = lines[i2].split(/\s+/);
+      if (words2.length >= 2 && words2.length <= 4 && words2.every((w2) => /^(?:[א-ת'"-]{2,}|[A-Z][a-z'-]{2,})$/.test(w2))) return words2.join(" ");
+    }
+    return "";
+  }
+  function guessName(text) {
+    const ig = instaName(text);
+    if (ig) return { name: ig, sure: true };
+    const we2 = text.match(/(?:אנחנו|קוראים לנו|שמי|קוראים לי)\s+([א-ת]{2,})(?:\s*ו-?\s*([א-ת]{2,}))?/);
+    if (we2) return { name: we2[2] ? `${we2[1]} \u05D5${we2[2]}` : we2[1], sure: true };
+    const sig = text.match(/(?:בברכה|תודה)[,\s]*\n\s*([א-ת]{2,}(?:\s+[א-ת]{2,})?)\s*$/m);
+    if (sig) return { name: sig[1], sure: false };
+    for (const raw of text.split("\n").slice(0, 6)) {
+      const line = raw.replace(/[^א-ת\s'"-]/g, " ").replace(/\s+/g, " ").trim();
+      const words2 = line.split(" ").filter((w2) => w2.length > 1);
+      if (words2.length >= 1 && words2.length <= 4 && line.length >= 3 && !NOT_NAME.test(raw)) return { name: words2.join(" "), sure: false };
+    }
+    return { name: "", sure: false };
+  }
+  function extract(text, fromShot = false) {
+    const why = {};
+    const clean = text.replace(/[|‎‏]/g, " ");
+    const phones = [...new Set((clean.match(/(?:\+972[-\s]?|0)5\d[-\s]?\d{3}[-\s]?\d{4}/g) || []).map((p2) => {
+      const d2 = p2.replace(/\D/g, "").replace(/^972/, "0");
+      return `${d2.slice(0, 3)}-${d2.slice(3, 6)}-${d2.slice(6)}`;
+    }))];
+    const email = clean.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? "";
+    const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? "";
+    const cd = clean.match(new RegExp(`\\b(\\d{1,2})\\s+(${EN_MONTHS.join("|")})[A-Z]*\\s+(\\d{4})\\b`, "i"));
+    const chatDay = cd ? new Date(+cd[3], EN_MONTHS.indexOf(cd[2].toUpperCase()), +cd[1]) : void 0;
+    let date = "", dateAlt = "";
+    const my = clean.match(new RegExp(`(?:^|[^\\d])(?:\u05D1|\u05DC)?(${MONTHS.join("|")})\\s*,?\\s*(20\\d{2}|\\d{2})(?!\\d|\\s*(?:\u05D1|\u05DC)?-?\\s*(?:${MONTHS.join("|")}))`));
+    const heb = clean.match(new RegExp(`(\\d{1,2})\\s*(?:\u05D1|\u05DC)?-?\\s*(?:\u05D1|\u05DC)?(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
+    const num2 = clean.match(/\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b/);
+    const monthOnly = clean.match(new RegExp(`\u05D1(${MONTHS.join("|")})(?:\\s+(\\d{4}))?`));
+    const myYear = my ? +my[2] < 100 ? 2e3 + +my[2] : +my[2] : 0;
+    if (my && myYear >= 2020 && myYear <= 2040 && !(heb && heb[3])) {
+      const m2 = MONTHS.indexOf(my[1]);
+      dateAlt = `${my[1]} ${myYear}`;
+      const day2 = heb && heb[2] === my[1] && heb.index < my.index + 2 ? heb : [...clean.matchAll(/\b(\d{1,2})[./](\d{1,2})\b(?![./]\d)/g)].find((x2) => +x2[2] === m2 + 1);
+      if (day2) {
+        date = nextOccurrence(+day2[1], m2, myYear);
+        if (date) why.date = `\u05DB\u05EA\u05D5\u05D1 "${my[0].trim()}" \u05D5-"${day2[0]}", \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0 \u05D0\u05EA \u05D4\u05D9\u05D5\u05DD`;
+      }
+      if (!date) why.date = `\u05DB\u05EA\u05D5\u05D1 "${my[0].trim()}", \u05D1\u05DC\u05D9 \u05D9\u05D5\u05DD`;
+    } else if (heb) {
+      date = nextOccurrence(+heb[1], MONTHS.indexOf(heb[2]), heb[3] ? +heb[3] : void 0, chatDay);
+      if (date && !heb[3]) why.date = `\u05DB\u05EA\u05D5\u05D1 "${heb[0].trim()}", \u05D4\u05E0\u05D7\u05EA\u05D9 ${date.slice(0, 4)}`;
+    } else if (num2 && +num2[2] <= 12) {
+      date = nextOccurrence(+num2[1], +num2[2] - 1, num2[3] ? +num2[3] : void 0, chatDay);
+      if (date && !num2[3]) why.date = `\u05DB\u05EA\u05D5\u05D1 "${num2[0]}", \u05D4\u05E0\u05D7\u05EA\u05D9 ${fmt(date)}`;
+    } else if (monthOnly) {
+      dateAlt = monthOnly[2] ? `${monthOnly[1]} ${monthOnly[2]}` : monthOnly[1];
+      why.date = `\u05DB\u05EA\u05D5\u05D1 \u05E8\u05E7 "${monthOnly[0]}", \u05D1\u05DC\u05D9 \u05D9\u05D5\u05DD`;
+    }
+    const g2 = clean.match(/(\d{2,4})\s*(?:אורחים|מוזמנים|איש|אנשים)/);
+    const guests = g2 ? +g2[1] : null;
+    const lower = clean.toLowerCase();
+    let source = "other";
+    if (/instagram|אינסטגרם|הודעה ישירה|direct|view profile|replied to an ad|ad response|הצגת הפרופיל/.test(lower) || insta) source = "instagram";
+    else if (/whatsapp|וואטסאפ|הודעות ושיחות מוצפנות|מוצפנות מקצה לקצה|מחובר\/ת|נראה לאחרונה/.test(lower)) source = "whatsapp";
+    else if (email || /gmail|inbox|נושא:|subject/.test(lower)) source = "email";
+    else if (/המלצ|קיבלנו את המספר|ממליצ/.test(clean)) source = "referral";
+    else if (fromShot && phones.length) {
+      source = "whatsapp";
+      why.source = "\u05D6\u05D5\u05D4\u05D4 \u05DC\u05E4\u05D9 \u05DE\u05E1\u05E4\u05E8 \u05D8\u05DC\u05E4\u05D5\u05DF, \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0";
+    }
+    if (source === "other") why.source = "\u05DC\u05D0 \u05D6\u05D9\u05D4\u05D9\u05EA\u05D9 \u05DE\u05D0\u05D9\u05D6\u05D4 \u05E2\u05E8\u05D5\u05E5 \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4";
+    let city = CITIES.find((c2) => clean.includes(c2)) ?? "";
+    const v2 = clean.match(/(?:באולם|בגן|בחוות|באחוזת|במתחם|בגני|במסעדת|במלון)\s+([^\n,.!?]{2,30})/);
+    let venue = v2 ? v2[0].slice(1).trim() : "";
+    const w2 = !venue && clean.match(new RegExp(`(?:\u05D4\u05D7\u05EA\u05D5\u05E0\u05D4|\u05D4\u05D0\u05D9\u05E8\u05D5\u05E2|\u05DE\u05EA\u05D7\u05EA\u05E0\u05D9\u05DD)\\s+(?:(?:\u05EA\u05D4\u05D9\u05D4|\u05D9\u05D4\u05D9\u05D4|\u05D4\u05D9\u05D0|\u05D4\u05D5\u05D0)\\s+)?\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"' -]{1,25}?)(?=\\s*(?:\u05D1?(?:${MONTHS.join("|")})|\u05D1?-?\\d|,|\\.|!|\\?|\\n|$))`));
+    if (w2 && !MONTHS.includes(w2[1].trim()) && !/^(?:עוד|ערך|סביבות|קיץ|חורף|אביב|סתיו|שנה)/.test(w2[1])) {
+      if (CITIES.includes(w2[1].trim())) {
+        if (!city) city = w2[1].trim();
+      } else venue = w2[1].trim();
+    }
+    if (city) venue = venue.replace(new RegExp(`\\s*(?:\u05D1|,)\\s*${city}.*$`), "").trim();
+    if (venue) why.venue = "\u05E0\u05DC\u05E7\u05D7 \u05DE\u05D4\u05D8\u05E7\u05E1\u05D8, \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0 \u05D0\u05EA \u05D4\u05E9\u05DD \u05D4\u05DE\u05DC\u05D0";
+    const pkg = PKGS.filter((p2) => clean.includes(p2)).join(" + ");
+    const nm = guessName(clean);
+    if (nm.name && !nm.sure) why.name = "\u05E0\u05D9\u05D7\u05D5\u05E9 \u05DC\u05E4\u05D9 \u05D4\u05E9\u05D5\u05E8\u05D4 \u05D4\u05E2\u05DC\u05D9\u05D5\u05E0\u05D4 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4";
+    const body = clean.split("\n").map((l2) => l2.trim()).filter((l2) => (l2.match(/[א-ת]{2,}/g) ?? []).length >= 3).slice(0, 3).join(" ");
+    const notes = [body.slice(0, 220), guests ? `${guests} \u05D0\u05D5\u05E8\u05D7\u05D9\u05DD` : ""].filter(Boolean).join(" \xB7 ");
+    return { name: nm.name, phones, email, insta, date, dateAlt, guests, source, city, venue, pkg, notes, why };
+  }
+
   // server/main.ts
   var SHEET = "\u05DC\u05E7\u05D5\u05D7\u05D5\u05EA";
   var DATA = "\u05E0\u05EA\u05D5\u05E0\u05D9 \u05DE\u05E2\u05E8\u05DB\u05EA";
@@ -11640,6 +11745,60 @@ ${text}` : ""}`;
     }
   }
   function api_extract(images, text) {
+    try {
+      return claudeExtract(images, text);
+    } catch (e2) {
+      const ocr = images.map((img) => {
+        try {
+          return driveOcr(img);
+        } catch {
+          return "";
+        }
+      }).join("\n");
+      const all = (ocr + "\n" + (text || "")).trim();
+      if (!all) throw e2;
+      const x2 = extract(all, images.length > 0);
+      return JSON.stringify(cleanLead({
+        ...x2,
+        hebrewDate: "",
+        guests: x2.guests ? String(x2.guests) : "",
+        review: Object.entries(x2.why).map(([field, reason]) => ({ field, reason }))
+      }));
+    }
+  }
+  function driveOcr(dataUrl) {
+    const m2 = dataUrl.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+    if (!m2) return "";
+    const auth = { Authorization: "Bearer " + ScriptApp.getOAuthToken() };
+    const boundary = "crm" + Date.now();
+    const meta = JSON.stringify({ name: "crm-ocr-" + Date.now(), mimeType: "application/vnd.google-apps.document" });
+    const head = Utilities.newBlob(`--${boundary}\r
+Content-Type: application/json; charset=UTF-8\r
+\r
+${meta}\r
+--${boundary}\r
+Content-Type: ${m2[1]}\r
+\r
+`).getBytes();
+    const tail = Utilities.newBlob(`\r
+--${boundary}--`).getBytes();
+    const up = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=he&fields=id", {
+      method: "post",
+      contentType: "multipart/related; boundary=" + boundary,
+      payload: head.concat(Utilities.base64Decode(m2[2]), tail),
+      headers: auth,
+      muteHttpExceptions: true
+    });
+    if (up.getResponseCode() !== 200) throw new Error("OCR: " + up.getContentText().slice(0, 200));
+    const id = JSON.parse(up.getContentText()).id;
+    try {
+      const out = UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${id}/export?mimeType=text/plain`, { headers: auth, muteHttpExceptions: true });
+      return out.getResponseCode() === 200 ? out.getContentText("UTF-8").replace(/^\uFEFF/, "") : "";
+    } finally {
+      UrlFetchApp.fetch(`https://www.googleapis.com/drive/v3/files/${id}`, { method: "delete", headers: auth, muteHttpExceptions: true });
+    }
+  }
+  function claudeExtract(images, text) {
     const apiKey = props().getProperty("ANTHROPIC_API_KEY");
     if (!apiKey) throw new Error("\u05D7\u05E1\u05E8 \u05DE\u05E4\u05EA\u05D7 ANTHROPIC_API_KEY \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8.");
     const content = images.map((d2) => {
