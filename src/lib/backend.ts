@@ -1,7 +1,7 @@
 // Calls into the Apps Script backend (server/main.ts) when the app is served by it.
 // Outside Apps Script (npm run dev) there is no backend: the app runs on sample data.
 import type { Couple, Settings } from '../types'
-import type { Extracted } from './extractSchema'
+import type { Correction, Extracted } from './extractSchema'
 
 type Run = Record<string, (...a: unknown[]) => void> & {
   withSuccessHandler(f: (v: unknown) => void): Run
@@ -23,3 +23,4 @@ export const removeCouple = (id: string) => call<void>('api_removeCouple', id)
 export const saveSettings = (s: Settings) => call<void>('api_saveSettings', JSON.stringify(s))
 export const extractLead = async (images: string[], text = '') =>
   JSON.parse(await call<string>('api_extract', images, text)) as Extracted
+export const learn = (fixes: Correction[]) => call<void>('api_learn', JSON.stringify(fixes))

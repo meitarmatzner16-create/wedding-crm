@@ -8,7 +8,8 @@ import { addDays, daysFrom, fmt, hoursSince, key, today } from '../src/lib/dates
 import { applyCalendar, type CalEvent } from '../src/lib/calendarSync'
 import { fromRow, H, STATUSES, toRow, type Row } from '../src/lib/rowmap'
 import { DEFAULT_SETTINGS } from '../src/lib/seed'
-import { EXTRACT_SCHEMA, extractPrompt, type Extracted } from '../src/lib/extractSchema'
+import { EXTRACT_SCHEMA, extractPrompt, type Correction, type Extracted } from '../src/lib/extractSchema'
+import { cleanLead } from '../src/lib/cleanLead'
 
 const SHEET = 'לקוחות'
 const DATA = 'נתוני מערכת'
@@ -181,7 +182,7 @@ export function api_extract(images: string[], text: string): string {
     if (!m) throw new Error('תמונה לא תקינה')
     return { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }
   })
-  content.push({ type: 'text', text: extractPrompt(key(today()), text) })
+  content.push({ type: 'text', text: extractPrompt(key(today()), text, corrections()) })
   const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post',
     contentType: 'application/json',
@@ -205,7 +206,17 @@ export function api_extract(images: string[], text: string): string {
   const out = (body.content as { type: string; text?: string }[]).find(b => b.type === 'text')?.text
   if (!out) throw new Error('Claude לא החזיר תשובה')
   const x: Extracted = JSON.parse(out)
-  return JSON.stringify(x)
+  return JSON.stringify(cleanLead(x))
+}
+
+const corrections = (): Correction[] => JSON.parse(props().getProperty('CORRECTIONS') || '[]')
+
+/** Remembers the photographer's fixes to Claude's reading; the latest 15 go into the next prompts. */
+export function api_learn(json: string) {
+  const cut = (v: unknown) => String(v ?? '').slice(0, 60)
+  const fresh: Correction[] = (JSON.parse(json) as Correction[]).map(c => ({ field: cut(c.field), read: cut(c.read), fixed: cut(c.fixed) }))
+  // shortcut: keeps only the latest 15 (a Script Property holds 9 KB); move to the data tab if more examples help
+  props().setProperty('CORRECTIONS', JSON.stringify([...corrections(), ...fresh].slice(-15)))
 }
 
 // ---- Web app ---------------------------------------------------------------
