@@ -32,7 +32,7 @@ export default function Pipeline() {
   return (
     <div className="wrap wide">
       <section className="hero slim">
-        <div><p className="kicker">צנרת · גוררים כרטיס לשלב אחר, או לוחצים על השלב הבא</p><h1>{active.length} זוגות פעילים</h1></div>
+        <div><h1>{active.length} זוגות פעילים</h1><p className="meta">גוררים כרטיס לשלב אחר, או לוחצים על השלב הבא.</p></div>
         <div className="figs">
           <div><b>{sales}</b><span>בתהליך מכירה</span></div>
           <div><b>{closedYear}</b><span>נסגרו השנה</span></div>
@@ -47,7 +47,7 @@ export default function Pipeline() {
             <section key={st.id} className={`col-k ${st.part}${over === st.id ? ' over' : ''}`} role="listitem"
               onDragOver={e => { e.preventDefault(); setOver(st.id) }} onDragLeave={() => setOver(null)}
               onDrop={e => drop(st.id, e.dataTransfer.getData('text/plain'))}>
-              <h2>{st.label} <span>{items.length}</span></h2>
+              <h2><span className="no" aria-hidden="true">{String(STAGES.indexOf(st) + 1).padStart(2, '0')}</span> {st.label} <span>{items.length}</span></h2>
               {items.map(c => {
                 const late = reminders(c, settings).some(r => daysFrom(r.due) < 0) || (c.stage === 'lead' && !c.firstReplyAt && hoursSince(c.firstAt) > 24)
                 const w = parse(c.date)

@@ -60,7 +60,10 @@ export default function App() {
     <>
       <header className="top">
         <div className="top-in">
-          <a className="brand" href="#home">ניהול זוגות</a>
+          <a className="brand" href="#home">
+            <svg className="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12.5" cy="16" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="19.5" cy="16" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+            <span className="brand-txt"><b>ניהול זוגות</b><small>צילום חתונות</small></span>
+          </a>
           <nav className="nav" aria-label="ניווט ראשי">
             {VIEWS.map(v => (
               <a key={v.id} href={'#' + v.id} aria-current={view === v.id ? 'page' : undefined}>

@@ -15,7 +15,7 @@ type Card =
   | { kind: 'lead'; c: Couple }
 
 const TAG: Record<string, string> = {
-  follow: 'מעקב אחרי פגישה', contract: 'חוזה לא חתום', design: 'שיחת איפיון', confess: 'שיחת וידוי',
+  follow: 'מעקב אחרי פגישה', follow2: 'מעקב שני', stale: 'בלי התקדמות', deposit: 'מקדמה', balance: 'גביית יתרה', contract: 'חוזה לא חתום', design: 'שיחת איפיון', confess: 'שיחת וידוי',
   edit: 'בדיקת עריכה', deliver: 'מסירת תמונות', lead: 'פנייה חדשה',
 }
 
@@ -128,8 +128,8 @@ export default function Home() {
     <div className="wrap">
       <section className="hero slim">
         <div>
-          <p className="kicker">יום {DAYS[t.getDay()]}, {fmt(t)}</p>
           <h1>{urgent.length ? `${urgent.length} דברים מחכים לך` : 'הכול מטופל להיום'}</h1>
+          <p className="meta">יום {DAYS[t.getDay()]}, {fmt(t)}</p>
         </div>
         <div className="hero-act">
           <button className="btn light" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>

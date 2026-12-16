@@ -18,7 +18,7 @@ export default function Templates() {
 
   return (
     <div className="wrap">
-      <section className="hero slim"><div><p className="kicker">תבניות והגדרות</p><h1>הנוסחים שלך</h1></div></section>
+      <section className="hero slim"><div><h1>הנוסחים שלך</h1><p className="meta">תבניות הודעות והגדרות המערכת.</p></div></section>
       <div className="grid2">
         <div className="col">
           <section className="panel">
