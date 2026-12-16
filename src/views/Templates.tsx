@@ -3,6 +3,7 @@ import { TPL_LABEL } from '../lib/model'
 import { fmt, today, upcomingHolidays } from '../lib/dates'
 import { showToast } from '../lib/ui'
 import type { Settings } from '../types'
+import APPS_SCRIPT from '../../apps-script/Code.gs?raw'
 
 const CONNECTIONS = [
   { name: 'Gmail', what: 'פניות חדשות במייל נכנסות לתיבת הלידים' },
@@ -55,6 +56,30 @@ export default function Templates() {
               <label className="check"><input id="s-friday" type="checkbox" checked={settings.friday} onChange={e => set({ friday: e.target.checked })} />שישי נחשב יום עבודה</label>
             </div>
             <p className="hint">קבועים מהאפיון: מעקב 7 ימים אחרי פגישת מכירה, שיחת וידוי 7 ימים לפני החתונה, בדיקת עריכה ביום עבודה 14, מסירה ביום עבודה 21.</p>
+          </section>
+          <section className="panel" id="sheet">
+            <h2>טבלה בדרייב</h2>
+            <p className="hint">ליד שנקלט מצילום מסך נכתב גם כשורה חדשה בטבלה "CRM לקוחות - צילום חתונות".</p>
+            <div className="fields one">
+              <label className="check"><input id="s-tosheet" type="checkbox" checked={settings.saveToSheet} onChange={e => set({ saveToSheet: e.target.checked })} />לשמור גם לטבלה בדרייב</label>
+              <label>כתובת החיבור (Web app URL)
+                <input id="s-sheeturl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" defaultValue={settings.sheetUrl} onBlur={e => e.target.value.trim() !== settings.sheetUrl && set({ sheetUrl: e.target.value.trim() })} />
+              </label>
+              <label>קישור לטבלה עצמה
+                <input id="s-sheetlink" type="url" dir="ltr" placeholder="https://docs.google.com/spreadsheets/d/…" defaultValue={settings.sheetLink} onBlur={e => e.target.value.trim() !== settings.sheetLink && set({ sheetLink: e.target.value.trim() })} />
+              </label>
+            </div>
+            {settings.sheetUrl && !/^https:\/\/script\.google\.com\//.test(settings.sheetUrl) && <p className="warn">הכתובת צריכה להתחיל ב-https://script.google.com/</p>}
+            <details className="setup">
+              <summary>איך מחברים (פעם אחת, כ-3 דקות)</summary>
+              <ol>
+                <li>פותחים את הטבלה בדרייב, ובתפריט: תוספים ← Apps Script.</li>
+                <li>מוחקים את מה שיש שם ומדביקים את הקוד (כפתור ההעתקה למטה). שומרים.</li>
+                <li>פריסה ← פריסה חדשה ← סוג: אפליקציית אינטרנט. הפעלה בתור: אני. גישה: כל אחד.</li>
+                <li>מאשרים את ההרשאות ומעתיקים את כתובת ה-Web app לשדה למעלה.</li>
+              </ol>
+              <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(APPS_SCRIPT).then(() => showToast('הקוד הועתק'), () => showToast('ההעתקה נחסמה'))}>העתק את הקוד</button>
+            </details>
           </section>
           <section className="panel">
             <h2>חיבורים</h2>

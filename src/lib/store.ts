@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Couple, Settings } from '../types'
 import { DEFAULT_SETTINGS, sampleCouples } from './seed'
+import { bindState } from './sheetSync'
 
 const KEY = 'crm.v1'
 interface State { couples: Couple[]; settings: Settings }
@@ -50,3 +51,5 @@ export function replaceCouples(save: Couple[], drop: string[]) {
 }
 export const saveSettings = (s: Settings) => commit({ ...state, settings: s })
 export function resetDemo() { undoStack = state; commit({ couples: sampleCouples(), settings: DEFAULT_SETTINGS }) }
+
+bindState(() => state)

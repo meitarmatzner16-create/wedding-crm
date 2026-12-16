@@ -1,8 +1,9 @@
 import { useStore } from '../lib/store'
 import { allReminders, coupleName, missingDate, SOURCES, stageLabel, type Reminder } from '../lib/model'
-import { DAYS, daysFrom, fmt, fmtShort, fmtWait, hoursSince, parse, relDays, today, upcomingHolidays } from '../lib/dates'
+import { DAYS, daysFrom, fmt, key, fmtShort, fmtWait, hoursSince, parse, relDays, today, upcomingHolidays } from '../lib/dates'
 import { markDone, snooze } from '../lib/actions'
-import { openCouple } from '../lib/ui'
+import { openCapture, openCouple } from '../lib/ui'
+import { retryPendingSheet } from '../lib/sheetSync'
 
 function RemRow({ r }: { r: Reminder }) {
   const n = daysFrom(r.due)
@@ -35,6 +36,9 @@ export default function Today() {
     .filter(c => c.date && c.dateFinal && !['lost', 'cancelled'].includes(c.stage) && daysFrom(parse(c.date)!) >= 0 && daysFrom(parse(c.date)!) <= 60)
     .sort((a, b) => a.date.localeCompare(b.date))
   const hols = upcomingHolidays(t, 30)
+  const tk = key(t)
+  const shotsToday = couples.filter(c => c.viaShot === tk).length
+  const pending = couples.filter(c => c.sheet === 'pending').length
   const total = late.length + now.length + waiting.length
 
   return (
@@ -82,6 +86,19 @@ export default function Today() {
         </div>
 
         <aside className="col">
+          {pending > 0 && (
+            <div className="merge" role="alert">
+              <p><strong>{pending === 1 ? 'ליד אחד לא נשמר לטבלה' : `${pending} לידים לא נשמרו לטבלה`}.</strong> {settings.sheetUrl ? 'הם נשמרו במערכת וישלחו שוב כשהחיבור יחזור.' : 'הטבלה בדרייב עוד לא מחוברת. מחברים אותה במסך התבניות.'}</p>
+              {settings.sheetUrl && <div className="actions"><button className="btn sm" onClick={() => retryPendingSheet()}>נסי שוב</button></div>}
+            </div>
+          )}
+          <section className="panel shots">
+            <div>
+              <h2>נקלטו היום מצילום מסך: {shotsToday}</h2>
+              <p className="hint">{settings.sheetLink ? <a href={settings.sheetLink} target="_blank" rel="noreferrer">פתח את הטבלה בדרייב</a> : 'גוררים, בוחרים או מדביקים צילום של פנייה.'}</p>
+            </div>
+            <button className="btn" onClick={() => openCapture()}>צילום מסך חדש</button>
+          </section>
           <section className="panel">
             <h2>חתונות ב-60 הימים הקרובים</h2>
             {weddings.length ? (

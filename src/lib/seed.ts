@@ -8,6 +8,9 @@ export const DEFAULT_SETTINGS: Settings = {
   nContract: 5,
   xWeeks: 6,
   friday: false,
+  saveToSheet: true,
+  sheetUrl: '',
+  sheetLink: '',
   tpl: {
     first: 'היי {שמות}, תודה שפניתם אליי! שמחה לשמוע על החתונה. אשמח לקבוע שיחה קצרה או פגישה כדי להכיר ולספר לכם על החבילות. מתי נוח לכם?',
     follow: 'היי {שמות}, היה כיף להיפגש! רציתי לבדוק אם נשארו שאלות לגבי החבילות, ואם תרצו שאשמור לכם את {תאריך}.',

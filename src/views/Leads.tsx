@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import ScreenshotCapture from './ScreenshotCapture'
 import { useStore, saveCouple, replaceCouples } from '../lib/store'
 import { blankCouple, coupleName, mergeCouples, sameCouple, SOURCES, stageLabel } from '../lib/model'
 import { fmt, fmtWait } from '../lib/dates'
@@ -6,17 +7,18 @@ import { extract, type Extracted } from '../lib/extract'
 import { openCouple, showToast } from '../lib/ui'
 import type { Couple, Source } from '../types'
 
-interface Draft { a: string; b: string; phone: string; email: string; insta: string; date: string; guests: string; city: string; source: Source; text: string; unsure: string[] }
+interface Draft { a: string; b: string; phone: string; email: string; insta: string; date: string; guests: string; city: string; source: Source; text: string; why: Record<string, string> }
 
 function toDraft(text: string, x: Extracted): Draft {
-  return { a: '', b: '', phone: x.phones.join(', '), email: x.email, insta: x.insta, date: x.date, guests: x.guests ? String(x.guests) : '', city: x.city, source: x.source, text, unsure: x.unsure }
+  const [a, b] = x.name.split(' ו')
+  return { a: a ?? '', b: b ?? '', phone: x.phones.join(', '), email: x.email, insta: x.insta, date: x.date, guests: x.guests ? String(x.guests) : '', city: x.city, source: x.source, text, why: x.why }
 }
 
 function QuickCapture() {
   const [text, setText] = useState('')
   const [d, setD] = useState<Draft | null>(null)
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setD(v => v && { ...v, [k]: e.target.value })
-  const cls = (k: string) => (d?.unsure.includes(k) ? 'unsure' : '')
+  const cls = (k: string) => (d?.why[k] ? 'unsure' : '')
 
   function create() {
     if (!d) return
@@ -32,8 +34,7 @@ function QuickCapture() {
   }
 
   return (
-    <section className="panel capture">
-      <h2>קליטה מהירה</h2>
+    <>
       <p className="hint">מדביקים כאן הודעה מכל ערוץ, והמערכת ממלאת מה שהיא מזהה. שדות מסומנים בצהוב כדאי לבדוק.</p>
       {!d ? (
         <form onSubmit={e => { e.preventDefault(); if (text.trim()) setD(toDraft(text, extract(text))) }}>
@@ -65,8 +66,38 @@ function QuickCapture() {
           </div>
         </form>
       )}
+    </>
+  )
+}
+
+function CaptureTabs() {
+  const [tab, setTab] = useState<'shot' | 'text'>('shot')
+  return (
+    <section className="panel capture">
+      <h2>קליטה מהירה</h2>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'shot'} className={'pill' + (tab === 'shot' ? ' on' : '')} onClick={() => setTab('shot')}>צילום מסך</button>
+        <button role="tab" aria-selected={tab === 'text'} className={'pill' + (tab === 'text' ? ' on' : '')} onClick={() => setTab('text')}>טקסט</button>
+      </div>
+      {tab === 'shot' ? <InlineShot /> : <QuickCapture />}
     </section>
   )
+}
+
+/** Inline capture also takes a pasted image while the Leads screen is open. */
+function InlineShot() {
+  const [n, setN] = useState(0)
+  const [files, setFiles] = useState<File[]>([])
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const imgs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'))
+      if (!imgs.length || document.querySelector('.capture-box')) return
+      e.preventDefault(); setFiles(imgs); setN(x => x + 1)
+    }
+    addEventListener('paste', onPaste)
+    return () => removeEventListener('paste', onPaste)
+  }, [])
+  return <ScreenshotCapture key={n} inline initial={files} />
 }
 
 export default function Leads() {
@@ -116,9 +147,9 @@ export default function Leads() {
             {!leads.length && <p className="empty">אין פניות פתוחות.</p>}
           </section>
         </div>
-        <aside className="col"><QuickCapture /></aside>
+        <aside className="col"><CaptureTabs /></aside>
       </div>
-      <p className="sample">בשלב 1 פניות מ-Gmail, וואטסאפ ואינסטגרם ייכנסו לכאן לבד, וה-AI יקרא גם צילומי מסך.</p>
+      <p className="sample">בשלב 1 פניות מ-Gmail, וואטסאפ ואינסטגרם ייכנסו לכאן לבד.</p>
     </div>
   )
 }

@@ -189,6 +189,7 @@ export default function CoupleCard({ id }: { id: string }) {
   const { couples, settings } = useStore()
   const c = couples.find(x => x.id === id)
   const [exit, setExit] = useState<null | 'lost' | 'cancelled'>(null)
+  const [zoomShot, setZoomShot] = useState(false)
   const [focus] = useState(takeFocus)
   const box = useRef<HTMLDivElement>(null)
   const close = () => openCouple(null)
@@ -242,6 +243,15 @@ export default function CoupleCard({ id }: { id: string }) {
         <ol className="steps" aria-label="התקדמות בצנרת">
           {STAGES.map((s, k) => <li key={s.id} className={k < i ? 'done' : k === i ? 'now' : ''} title={s.label}><span>{s.label}</span></li>)}
         </ol>
+        {c.shot && (
+          <section className="sec src-shot">
+            <h2>צילום המקור</h2>
+            <button className="thumb-btn" onClick={() => setZoomShot(true)} aria-label="הגדל את צילום המקור"><img className="thumb" src={c.shot} alt="צילום המסך שממנו נקלט הליד" /></button>
+            {c.sheet === 'saved' && <small className="muted">נשמר גם בטבלה בדרייב</small>}
+            {c.sheet === 'pending' && <small className="muted">עוד לא נשמר בטבלה בדרייב</small>}
+            {zoomShot && <div className="modal" onClick={() => setZoomShot(false)}><img className="zoom" src={c.shot} alt="צילום המסך שממנו נקלט הליד" /></div>}
+          </section>
+        )}
         {out && <p className="warn">{stageLabel(c.stage)}{c.lostReason && `: ${c.lostReason}`}{c.lostNote && ` · ${c.lostNote}`}{c.cancelNote && `: ${c.cancelNote}`}</p>}
 
         {rems.length > 0 && (

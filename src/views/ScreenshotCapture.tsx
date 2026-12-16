@@ -1,0 +1,276 @@
+import { useEffect, useRef, useState } from 'react'
+import { useStore, saveCouple, replaceCouples, removeCouple } from '../lib/store'
+import { blankCouple, coupleName, mergeCouples, sameCouple, SOURCES } from '../lib/model'
+import { extract } from '../lib/extract'
+import { readImages, thumbnail } from '../lib/ocr'
+import { appendToSheet, removeFromSheet } from '../lib/sheet'
+import { key, today } from '../lib/dates'
+import { closeCapture, openCouple, showToast } from '../lib/ui'
+import type { Couple, Source } from '../types'
+
+const MAX_FILES = 5
+const MAX_MB = 10
+
+interface Form {
+  name: string; phone: string; email: string; insta: string; source: Source; contact: string
+  venue: string; city: string; date: string; pkg: string; guests: string; notes: string
+}
+type Step = 'upload' | 'reading' | 'review' | 'empty'
+
+const emptyForm = (): Form => ({ name: '', phone: '', email: '', insta: '', source: 'other', contact: key(today()), venue: '', city: '', date: '', pkg: '', guests: '', notes: '' })
+
+function splitNames(s: string): [string, string] {
+  const m = s.trim().match(/^(.+?)\s+ו-?\s*(.+)$/)
+  return m ? [m[1].trim(), m[2].trim()] : [s.trim(), '']
+}
+
+function toCouple(f: Form, shot: string): Couple {
+  const c = blankCouple()
+  c.names = splitNames(f.name)
+  c.phones = f.phone.split(',').map(s => s.trim()).filter(Boolean).map(n => ({ n, who: '' }))
+  c.email = f.email.trim(); c.insta = f.insta.replace('@', '').trim()
+  c.source = f.source; c.venue = f.venue.trim(); c.city = f.city.trim(); c.date = f.date
+  c.pkg = f.pkg.trim(); c.guests = f.guests ? +f.guests.replace(/\D/g, '') || null : null
+  c.notes = f.notes.trim(); c.firstMsg = f.notes.trim()
+  const now = new Date()
+  const ct = f.contact ? new Date(f.contact + 'T' + now.toTimeString().slice(0, 8)) : now
+  c.firstAt = ct.toISOString(); c.hist = [{ s: 'lead', at: c.firstAt }]
+  c.shot = shot; c.viaShot = key(today())
+  return c
+}
+
+export default function ScreenshotCapture({ inline = false, initial = [] as File[] }) {
+  const { couples, settings } = useStore()
+  const [files, setFiles] = useState<File[]>([])
+  const [urls, setUrls] = useState<string[]>([])
+  const [step, setStep] = useState<Step>('upload')
+  const [progress, setProgress] = useState(0)
+  const [slow, setSlow] = useState(false)
+  const [err, setErr] = useState('')
+  const [form, setForm] = useState<Form>(emptyForm)
+  const [why, setWhy] = useState<Record<string, string>>({})
+  const [dupSkip, setDupSkip] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [showImg, setShowImg] = useState(false)
+  const [over, setOver] = useState(false)
+  const cancelled = useRef(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => { if (initial.length) add(initial) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => urls.forEach(u => URL.revokeObjectURL(u)), [urls])
+
+  function add(list: File[]) {
+    setErr('')
+    const ok: File[] = []
+    for (const f of list) {
+      if (!f.type.startsWith('image/') && !/\.(heic|heif)$/i.test(f.name)) { setErr(`"${f.name}" הוא לא קובץ תמונה.`); continue }
+      if (f.size > MAX_MB * 1024 * 1024) { setErr(`"${f.name}" גדול מ-${MAX_MB}MB.`); continue }
+      ok.push(f)
+    }
+    const next = [...files, ...ok].slice(0, MAX_FILES)
+    if (files.length + ok.length > MAX_FILES) setErr(`אפשר עד ${MAX_FILES} צילומים של אותה שיחה.`)
+    setFiles(next)
+    setUrls(next.map(f => URL.createObjectURL(f)))
+  }
+  function removeAt(i: number) {
+    const next = files.filter((_, j) => j !== i)
+    setFiles(next); setUrls(next.map(f => URL.createObjectURL(f)))
+  }
+
+  async function read() {
+    cancelled.current = false
+    setStep('reading'); setProgress(0); setSlow(false); setErr('')
+    const t = setTimeout(() => setSlow(true), 8000)
+    try {
+      const text = await readImages(files, setProgress)
+      if (cancelled.current) return
+      const x = extract(text, true)
+      const found = x.name || x.phones.length || x.email || x.insta || x.date
+      setForm({
+        ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
+        venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests ? String(x.guests) : '', notes: x.notes,
+      })
+      setWhy(x.why)
+      setStep(found ? 'review' : 'empty')
+    } catch (e) {
+      if (cancelled.current) return
+      const heic = files.some(f => /heic|heif/i.test(f.type + f.name))
+      setErr(heic ? 'הדפדפן הזה לא קורא קבצי HEIC. אפשר לשמור את הצילום כ-JPG או PNG ולנסות שוב.' : 'לא הצלחתי לקרוא את הצילום. ' + (e instanceof Error ? e.message : ''))
+      setStep('upload')
+    } finally { clearTimeout(t) }
+  }
+
+  function reset() {
+    setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr('')
+  }
+  const finish = () => { if (inline) reset(); else closeCapture() }
+
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setForm(v => ({ ...v, [k]: e.target.value }))
+    setWhy(w => { const n = { ...w }; delete n[k]; return n })
+  }
+
+  const draft = toCouple(form, '')
+  const dup = !dupSkip ? couples.map(c => ({ c, why: sameCouple(c, draft) })).find(x => x.why) : undefined
+  const canSave = !!form.name.trim() && !!(form.phone.trim() || form.email.trim() || form.insta.trim())
+
+  async function save(merge: boolean) {
+    if (!canSave || saving) return
+    setSaving(true)
+    const shot = files[0] ? await thumbnail(files[0]).catch(() => '') : ''
+    let c = toCouple(form, shot)
+    if (merge && dup) {
+      c = { ...mergeCouples(dup.c, c), shot: dup.c.shot || shot, viaShot: key(today()) }
+      replaceCouples([c], [])
+    } else {
+      saveCouple(c, { undoable: true })
+    }
+    const toSheet = settings.saveToSheet && !merge
+    let sheetOk = false
+    if (toSheet && settings.sheetUrl) {
+      try { await appendToSheet(settings.sheetUrl, c); sheetOk = true } catch { sheetOk = false }
+    }
+    if (toSheet) saveCouple({ ...c, sheet: sheetOk ? 'saved' : 'pending' })
+    const name = coupleName(c)
+    const id = c.id
+    const links = [
+      ...(sheetOk && settings.sheetLink ? [{ label: 'פתח בטבלה', href: settings.sheetLink }] : []),
+      { label: 'פתח כרטיס', onClick: () => openCouple(id) },
+    ]
+    const undoFn = merge ? true : () => { removeCouple(id); if (sheetOk) removeFromSheet(settings.sheetUrl, id).catch(() => {}) }
+    showToast(
+      merge ? `${name}: הפרטים מוזגו לכרטיס הקיים`
+        : sheetOk ? `${name} נשמרו לטבלה ולמערכת`
+        : toSheet ? `${name} נשמרו במערכת. עוד לא נשמרו לטבלה` : `${name} נשמרו במערכת`,
+      undoFn, links)
+    setSaving(false)
+    finish()
+  }
+
+  const F = (k: keyof Form, label: string, type = 'text', mode?: 'tel' | 'numeric' | 'email') => (
+    <label className={why[k] ? 'unsure' : ''} title={why[k] || undefined}>
+      <span>{label}{why[k] && <span className="flag"> · לבדיקה</span>}</span>
+      <input id={'sc-' + k} type={type} inputMode={mode} value={form[k]} onChange={set(k)} dir={mode === 'tel' || mode === 'email' ? 'ltr' : undefined} />
+      {why[k] && <small className="why">{why[k]}</small>}
+    </label>
+  )
+
+  const body = (
+    <>
+      {step === 'upload' && (
+        <>
+          <div
+            className={'drop' + (over ? ' over' : '')}
+            role="button" tabIndex={0} aria-label="בחירת צילום מסך"
+            onClick={() => input.current?.click()}
+            onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.current?.click())}
+            onDragOver={e => { e.preventDefault(); setOver(true) }}
+            onDragLeave={() => setOver(false)}
+            onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) }}
+          >
+            <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <strong>גררי לכאן צילום מסך</strong>
+            <span>או <u>בחרי תמונה</u> · או הדביקי (Ctrl+V)</span>
+            <small>וואטסאפ · אינסטגרם · מייל · טופס</small>
+            <input ref={input} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={e => { add([...(e.target.files || [])]); e.target.value = '' }} />
+          </div>
+          {err && <p className="warn" role="alert">{err}</p>}
+          {files.length > 0 && (
+            <ul className="thumbs">
+              {urls.map((u, i) => (
+                <li key={u}><img src={u} alt={`צילום ${i + 1}`} /><button className="x-sm" aria-label={`הסר צילום ${i + 1}`} onClick={() => removeAt(i)}>×</button></li>
+              ))}
+            </ul>
+          )}
+          <p className="hint">אפשר כמה צילומים של אותה שיחה (עד {MAX_FILES}). הצילום נקרא כאן בדפדפן ולא נשלח לשום שירות.</p>
+          <div className="actions">
+            <button className="btn" disabled={!files.length} onClick={read}>קרא את הצילום</button>
+            <button className="btn ghost" onClick={() => { setForm(emptyForm()); setStep('review') }}>מלאי ידנית</button>
+          </div>
+        </>
+      )}
+
+      {step === 'reading' && (
+        <div className="reading">
+          <div className="shot-col">{urls[0] && <img src={urls[0]} alt="הצילום שנקרא" />}</div>
+          <div role="status" aria-live="polite" className="reading-txt">
+            <p><strong>{slow ? 'עוד רגע, הצילום ארוך…' : 'קוראת את הצילום…'}</strong></p>
+            <div className="bar"><span style={{ width: Math.round(progress * 100) + '%' }} /></div>
+            <p className="hint">בפעם הראשונה זה לוקח קצת יותר, כי נטען מנוע הקריאה.</p>
+            <div className="skel"><i /><i /><i /><i /></div>
+            <button className="btn ghost" onClick={() => { cancelled.current = true; setStep('upload') }}>ביטול</button>
+          </div>
+        </div>
+      )}
+
+      {step === 'empty' && (
+        <div className="empty-read" role="status">
+          <p><strong>לא הצלחתי למצוא פרטים בצילום הזה.</strong></p>
+          <div className="actions">
+            <button className="btn" onClick={reset}>נסי צילום אחר</button>
+            <button className="btn ghost" onClick={() => setStep('review')}>מלאי ידנית</button>
+          </div>
+        </div>
+      )}
+
+      {step === 'review' && (
+        <form className="review" onSubmit={e => { e.preventDefault(); save(false) }}>
+          {urls.length > 0 && (
+            <div className={'shot-col' + (showImg ? ' open' : '')}>
+              <button type="button" className="shot-toggle" onClick={() => setShowImg(v => !v)} aria-expanded={showImg}>{showImg ? 'הסתר צילום' : 'הצג צילום'}</button>
+              {urls.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`צילום ${i + 1}`} /></a>)}
+            </div>
+          )}
+          <div className="form-col">
+            <div className="fields">
+              {F('name', 'שם הלקוח/ה')}
+              {F('phone', 'טלפון', 'text', 'tel')}
+              {F('email', 'אימייל', 'text', 'email')}
+              {F('insta', 'אינסטגרם')}
+              <label className={why.source ? 'unsure' : ''} title={why.source || undefined}>
+                <span>מקור הליד{why.source && <span className="flag"> · לבדיקה</span>}</span>
+                <select id="sc-source" value={form.source} onChange={set('source')}>
+                  {Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                {why.source && <small className="why">{why.source}</small>}
+              </label>
+              {F('contact', 'תאריך יצירת קשר', 'date')}
+              {F('venue', 'מקום החתונה')}
+              {F('city', 'עיר')}
+              {F('date', 'תאריך החתונה', 'date')}
+              {F('pkg', 'סוג חבילה/שירות')}
+              {F('guests', 'מספר אורחים', 'text', 'numeric')}
+              <label className="wide"><span>הערות</span><textarea id="sc-notes" rows={3} value={form.notes} onChange={set('notes')} /></label>
+            </div>
+            {dup && (
+              <div className="merge" role="alert">
+                <p><strong>ייתכן שזה זוג קיים:</strong> {coupleName(dup.c)}, לפי {dup.why}.</p>
+                <div className="actions">
+                  <button type="button" className="btn sm" onClick={() => save(true)} disabled={!canSave || saving}>מזג לכרטיס הקיים</button>
+                  <button type="button" className="btn sm ghost" onClick={() => setDupSkip(true)}>זה זוג חדש</button>
+                </div>
+              </div>
+            )}
+            {!canSave && <p className="hint">כדי לשמור צריך שם ולפחות דרך אחת ליצור קשר (טלפון, מייל או אינסטגרם).</p>}
+            {settings.saveToSheet && !settings.sheetUrl && <p className="hint">הטבלה בדרייב עוד לא מחוברת, אז הזוג יישמר רק במערכת. מחברים אותה במסך התבניות.</p>}
+            <div className="actions end">
+              <button type="button" className="btn ghost" onClick={finish}>ביטול</button>
+              <button className="btn" disabled={!canSave || saving || !!dup}>{saving ? 'שומרת…' : settings.saveToSheet && settings.sheetUrl ? 'שמור לטבלה ולמערכת' : 'שמור במערכת'}</button>
+            </div>
+          </div>
+        </form>
+      )}
+    </>
+  )
+
+  if (inline) return <div className="capture-inline">{body}</div>
+  const title = step === 'review' ? 'בדקי את הפרטים לפני השמירה' : 'קליטת ליד מצילום מסך'
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sc-title" onClick={e => e.target === e.currentTarget && step !== 'reading' && closeCapture()}>
+      <div className={'modal-box capture-box' + (step === 'review' || step === 'reading' ? ' wide' : '')}>
+        <header className="cap-head"><h2 id="sc-title">{title}</h2><button className="x dark" onClick={closeCapture} aria-label="סגירה">×</button></header>
+        {body}
+      </div>
+    </div>
+  )
+}

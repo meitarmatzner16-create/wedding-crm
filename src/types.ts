@@ -51,6 +51,9 @@ export interface Couple {
   gallery: { url: string; at?: string }
   msgs: Msg[]
   rem: Record<string, RemState>
+  shot?: string          // source screenshot (downscaled data URL)
+  viaShot?: string       // YYYY-MM-DD when captured from a screenshot
+  sheet?: 'saved' | 'pending' | 'off'
 }
 
 export interface Settings {
@@ -60,4 +63,7 @@ export interface Settings {
   nContract: number   // days until unsigned-contract reminder (Q5)
   xWeeks: number      // weeks before wedding for design-call reminder (Q6)
   friday: boolean     // count Friday as a work day (Q1)
+  saveToSheet: boolean // also append captured leads to the Google Sheet
+  sheetUrl: string     // Apps Script web app URL that appends rows
+  sheetLink: string    // link to open the sheet itself
 }

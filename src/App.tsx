@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore, undo } from './lib/store'
-import { hideToast, openCouple, useOpen, useToast } from './lib/ui'
+import { hideToast, openCapture, openCouple, useCapture, useOpen, useToast } from './lib/ui'
 import { allReminders } from './lib/model'
 import { daysFrom } from './lib/dates'
 import Today from './views/Today'
@@ -8,6 +8,8 @@ import Leads from './views/Leads'
 import Pipeline from './views/Pipeline'
 import Templates from './views/Templates'
 import CoupleCard from './views/CoupleCard'
+import ScreenshotCapture from './views/ScreenshotCapture'
+import { retryPendingSheet } from './lib/sheetSync'
 
 const VIEWS = [
   { id: 'today', label: 'היום' },
@@ -27,11 +29,34 @@ export default function App() {
   const { couples, settings } = useStore()
   const openId = useOpen()
   const toast = useToast()
+  const capture = useCapture()
 
   useEffect(() => {
     const f = () => { setView(fromHash()); openCouple(null) }
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
+  }, [])
+
+  // Paste a screenshot anywhere (Ctrl+V / Cmd+V) to open the capture window
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const imgs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'))
+      if (!imgs.length) return
+      const t = e.target as HTMLElement
+      if (document.querySelector('.capture-inline') && !capture) return // Leads tab handles its own paste
+      if (t.closest('.capture-box')) return
+      e.preventDefault()
+      openCapture(imgs)
+    }
+    addEventListener('paste', onPaste)
+    return () => removeEventListener('paste', onPaste)
+  }, [capture])
+
+  // Rows that didn't reach the sheet are sent again when the connection returns
+  useEffect(() => {
+    retryPendingSheet()
+    addEventListener('online', retryPendingSheet)
+    return () => removeEventListener('online', retryPendingSheet)
   }, [])
 
   const due = allReminders(couples, settings).filter(r => daysFrom(r.due) <= 0).length
@@ -51,6 +76,10 @@ export default function App() {
               </a>
             ))}
           </nav>
+          <button className="btn shot-btn" onClick={() => openCapture()}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+            <span>צילום מסך</span>
+          </button>
         </div>
       </header>
       <main>
@@ -60,10 +89,14 @@ export default function App() {
         {view === 'templates' && <Templates />}
       </main>
       {openId && <CoupleCard id={openId} />}
+      {capture && <ScreenshotCapture key={capture.n} initial={capture.files} />}
       {toast && (
         <div className="toast" role="status" key={toast.id}>
           <span>{toast.text}</span>
-          {toast.undo && <button className="link" onClick={() => { undo(); hideToast() }}>ביטול</button>}
+          {toast.links.map(l => l.href
+            ? <a key={l.label} className="link" href={l.href} target="_blank" rel="noreferrer">{l.label}</a>
+            : <button key={l.label} className="link" onClick={() => { l.onClick?.(); hideToast() }}>{l.label}</button>)}
+          {toast.undo && <button className="link" onClick={() => { if (typeof toast.undo === 'function') toast.undo(); else undo(); hideToast() }}>ביטול</button>}
         </div>
       )}
     </>
