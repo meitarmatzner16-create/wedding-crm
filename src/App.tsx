@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore, undo } from './lib/store'
 import { hideToast, openCapture, openCouple, useCapture, useOpen, useToast } from './lib/ui'
 import { allReminders } from './lib/model'
@@ -30,6 +30,7 @@ export default function App() {
   const openId = useOpen()
   const toast = useToast()
   const capture = useCapture()
+  const pick = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const f = () => { setView(fromHash()); openCouple(null) }
@@ -76,10 +77,11 @@ export default function App() {
               </a>
             ))}
           </nav>
-          <button className="btn shot-btn" onClick={() => openCapture()}>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
-            <span>צילום מסך</span>
+          <button className="btn shot-btn" onClick={() => pick.current?.click()}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span>העלאת תמונה</span>
           </button>
+          <input ref={pick} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) openCapture(f) }} />
         </div>
       </header>
       <main>

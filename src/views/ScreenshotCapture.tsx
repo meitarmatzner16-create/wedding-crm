@@ -56,7 +56,10 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   const cancelled = useRef(false)
   const input = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { if (initial.length) add(initial) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [auto, setAuto] = useState(false)
+  useEffect(() => { if (initial.length) { add(initial); setAuto(true) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened with an image (upload button or paste): start reading right away
+  useEffect(() => { if (auto && files.length) { setAuto(false); read() } }, [auto, files]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => urls.forEach(u => URL.revokeObjectURL(u)), [urls])
 
   function add(list: File[]) {
@@ -68,7 +71,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
       ok.push(f)
     }
     const next = [...files, ...ok].slice(0, MAX_FILES)
-    if (files.length + ok.length > MAX_FILES) setErr(`אפשר עד ${MAX_FILES} צילומים של אותה שיחה.`)
+    if (files.length + ok.length > MAX_FILES) setErr(`אפשר עד ${MAX_FILES} תמונות של אותה שיחה.`)
     setFiles(next)
     setUrls(next.map(f => URL.createObjectURL(f)))
   }
@@ -95,7 +98,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     } catch (e) {
       if (cancelled.current) return
       const heic = files.some(f => /heic|heif/i.test(f.type + f.name))
-      setErr(heic ? 'הדפדפן הזה לא קורא קבצי HEIC. אפשר לשמור את הצילום כ-JPG או PNG ולנסות שוב.' : 'לא הצלחתי לקרוא את הצילום. ' + (e instanceof Error ? e.message : ''))
+      setErr(heic ? 'הדפדפן הזה לא קורא קבצי HEIC. אפשר לשמור את התמונה כ-JPG או PNG ולנסות שוב.' : 'לא הצלחתי לקרוא את התמונה. ' + (e instanceof Error ? e.message : ''))
       setStep('upload')
     } finally { clearTimeout(t) }
   }
@@ -161,7 +164,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
         <>
           <div
             className={'drop' + (over ? ' over' : '')}
-            role="button" tabIndex={0} aria-label="בחירת צילום מסך"
+            role="button" tabIndex={0} aria-label="העלאת תמונה"
             onClick={() => input.current?.click()}
             onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.current?.click())}
             onDragOver={e => { e.preventDefault(); setOver(true) }}
@@ -169,8 +172,8 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
             onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) }}
           >
             <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <strong>גררי לכאן צילום מסך</strong>
-            <span>או <u>בחרי תמונה</u> · או הדביקי (Ctrl+V)</span>
+            <strong>העלי תמונה של הפנייה</strong>
+            <span><u>בחרי תמונה</u> · או גררי לכאן · או הדביקי (Ctrl+V)</span>
             <small>וואטסאפ · אינסטגרם · מייל · טופס</small>
             <input ref={input} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={e => { add([...(e.target.files || [])]); e.target.value = '' }} />
           </div>
@@ -178,13 +181,13 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
           {files.length > 0 && (
             <ul className="thumbs">
               {urls.map((u, i) => (
-                <li key={u}><img src={u} alt={`צילום ${i + 1}`} /><button className="x-sm" aria-label={`הסר צילום ${i + 1}`} onClick={() => removeAt(i)}>×</button></li>
+                <li key={u}><img src={u} alt={`תמונה ${i + 1}`} /><button className="x-sm" aria-label={`הסר תמונה ${i + 1}`} onClick={() => removeAt(i)}>×</button></li>
               ))}
             </ul>
           )}
-          <p className="hint">אפשר כמה צילומים של אותה שיחה (עד {MAX_FILES}). הצילום נקרא כאן בדפדפן ולא נשלח לשום שירות.</p>
+          <p className="hint">אפשר כמה תמונות של אותה שיחה (עד {MAX_FILES}). התמונה נקראת כאן בדפדפן ולא נשלחת לשום שירות.</p>
           <div className="actions">
-            <button className="btn" disabled={!files.length} onClick={read}>קרא את הצילום</button>
+            <button className="btn" disabled={!files.length} onClick={read}>קרא את התמונה</button>
             <button className="btn ghost" onClick={() => { setForm(emptyForm()); setStep('review') }}>מלאי ידנית</button>
           </div>
         </>
@@ -192,9 +195,9 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
 
       {step === 'reading' && (
         <div className="reading">
-          <div className="shot-col">{urls[0] && <img src={urls[0]} alt="הצילום שנקרא" />}</div>
+          <div className="shot-col">{urls[0] && <img src={urls[0]} alt="התמונה שנקראת" />}</div>
           <div role="status" aria-live="polite" className="reading-txt">
-            <p><strong>{slow ? 'עוד רגע, הצילום ארוך…' : 'קוראת את הצילום…'}</strong></p>
+            <p><strong>{slow ? 'עוד רגע, התמונה ארוכה…' : 'קוראת את התמונה…'}</strong></p>
             <div className="bar"><span style={{ width: Math.round(progress * 100) + '%' }} /></div>
             <p className="hint">בפעם הראשונה זה לוקח קצת יותר, כי נטען מנוע הקריאה.</p>
             <div className="skel"><i /><i /><i /><i /></div>
@@ -205,9 +208,9 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
 
       {step === 'empty' && (
         <div className="empty-read" role="status">
-          <p><strong>לא הצלחתי למצוא פרטים בצילום הזה.</strong></p>
+          <p><strong>לא הצלחתי למצוא פרטים בתמונה הזו.</strong></p>
           <div className="actions">
-            <button className="btn" onClick={reset}>נסי צילום אחר</button>
+            <button className="btn" onClick={reset}>נסי תמונה אחרת</button>
             <button className="btn ghost" onClick={() => setStep('review')}>מלאי ידנית</button>
           </div>
         </div>
@@ -217,8 +220,8 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
         <form className="review" onSubmit={e => { e.preventDefault(); save(false) }}>
           {urls.length > 0 && (
             <div className={'shot-col' + (showImg ? ' open' : '')}>
-              <button type="button" className="shot-toggle" onClick={() => setShowImg(v => !v)} aria-expanded={showImg}>{showImg ? 'הסתר צילום' : 'הצג צילום'}</button>
-              {urls.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`צילום ${i + 1}`} /></a>)}
+              <button type="button" className="shot-toggle" onClick={() => setShowImg(v => !v)} aria-expanded={showImg}>{showImg ? 'הסתר תמונה' : 'הצג תמונה'}</button>
+              {urls.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`תמונה ${i + 1}`} /></a>)}
             </div>
           )}
           <div className="form-col">
@@ -264,7 +267,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   )
 
   if (inline) return <div className="capture-inline">{body}</div>
-  const title = step === 'review' ? 'בדקי את הפרטים לפני השמירה' : 'קליטת ליד מצילום מסך'
+  const title = step === 'review' ? 'בדקי את הפרטים לפני השמירה' : 'קליטת ליד מתמונה'
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sc-title" onClick={e => e.target === e.currentTarget && step !== 'reading' && closeCapture()}>
       <div className={'modal-box capture-box' + (step === 'review' || step === 'reading' ? ' wide' : '')}>

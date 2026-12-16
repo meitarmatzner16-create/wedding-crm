@@ -59,7 +59,7 @@ export default function Templates() {
           </section>
           <section className="panel" id="sheet">
             <h2>טבלה בדרייב</h2>
-            <p className="hint">ליד שנקלט מצילום מסך נכתב גם כשורה חדשה בטבלה "CRM לקוחות - צילום חתונות".</p>
+            <p className="hint">ליד שנקלט מתמונה נכתב גם כשורה חדשה בטבלה "CRM לקוחות - צילום חתונות".</p>
             <div className="fields one">
               <label className="check"><input id="s-tosheet" type="checkbox" checked={settings.saveToSheet} onChange={e => set({ saveToSheet: e.target.checked })} />לשמור גם לטבלה בדרייב</label>
               <label>כתובת החיבור (Web app URL)

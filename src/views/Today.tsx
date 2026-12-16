@@ -94,10 +94,10 @@ export default function Today() {
           )}
           <section className="panel shots">
             <div>
-              <h2>נקלטו היום מצילום מסך: {shotsToday}</h2>
-              <p className="hint">{settings.sheetLink ? <a href={settings.sheetLink} target="_blank" rel="noreferrer">פתח את הטבלה בדרייב</a> : 'גוררים, בוחרים או מדביקים צילום של פנייה.'}</p>
+              <h2>נקלטו היום מתמונה: {shotsToday}</h2>
+              <p className="hint">{settings.sheetLink ? <a href={settings.sheetLink} target="_blank" rel="noreferrer">פתח את הטבלה בדרייב</a> : 'מעלים, גוררים או מדביקים תמונה של פנייה.'}</p>
             </div>
-            <button className="btn" onClick={() => openCapture()}>צילום מסך חדש</button>
+            <button className="btn" onClick={() => openCapture()}>העלאת תמונה</button>
           </section>
           <section className="panel">
             <h2>חתונות ב-60 הימים הקרובים</h2>

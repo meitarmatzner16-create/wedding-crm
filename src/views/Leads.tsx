@@ -76,7 +76,7 @@ function CaptureTabs() {
     <section className="panel capture">
       <h2>קליטה מהירה</h2>
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'shot'} className={'pill' + (tab === 'shot' ? ' on' : '')} onClick={() => setTab('shot')}>צילום מסך</button>
+        <button role="tab" aria-selected={tab === 'shot'} className={'pill' + (tab === 'shot' ? ' on' : '')} onClick={() => setTab('shot')}>העלאת תמונה</button>
         <button role="tab" aria-selected={tab === 'text'} className={'pill' + (tab === 'text' ? ' on' : '')} onClick={() => setTab('text')}>טקסט</button>
       </div>
       {tab === 'shot' ? <InlineShot /> : <QuickCapture />}

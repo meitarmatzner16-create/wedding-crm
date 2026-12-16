@@ -75,7 +75,7 @@ export function extract(text: string, fromShot = false): Extracted {
   else if (email || /gmail|inbox|נושא:|subject/.test(lower)) source = 'email'
   else if (/המלצ|קיבלנו את המספר|ממליצ/.test(clean)) source = 'referral'
   else if (fromShot && phones.length) { source = 'whatsapp'; why.source = 'זוהה לפי מספר טלפון, כדאי לוודא' }
-  if (source === 'other') why.source = 'לא זיהיתי מאיזה ערוץ הצילום'
+  if (source === 'other') why.source = 'לא זיהיתי מאיזה ערוץ התמונה'
 
   const city = CITIES.find(c => clean.includes(c)) ?? ''
   const v = clean.match(/(?:באולם|בגן|בחוות|באחוזת|במתחם|בגני|במסעדת|במלון)\s+([^\n,.!?]{2,30})/)
@@ -85,7 +85,7 @@ export function extract(text: string, fromShot = false): Extracted {
   const pkg = PKGS.filter(p => clean.includes(p)).join(' + ')
 
   const nm = guessName(clean)
-  if (nm.name && !nm.sure) why.name = 'ניחוש לפי השורה העליונה בצילום'
+  if (nm.name && !nm.sure) why.name = 'ניחוש לפי השורה העליונה בתמונה'
 
   const body = clean.split('\n').map(l => l.trim()).filter(l => /[א-ת]{2,}/.test(l) && l.length > 12).slice(0, 3).join(' ')
   const notes = [body.slice(0, 220), guests ? `${guests} אורחים` : ''].filter(Boolean).join(' · ')
