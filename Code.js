@@ -11499,7 +11499,7 @@ ${text}` : ""}`;
 
   // src/lib/extract.ts
   var MONTHS = ["\u05D9\u05E0\u05D5\u05D0\u05E8", "\u05E4\u05D1\u05E8\u05D5\u05D0\u05E8", "\u05DE\u05E8\u05E5", "\u05D0\u05E4\u05E8\u05D9\u05DC", "\u05DE\u05D0\u05D9", "\u05D9\u05D5\u05E0\u05D9", "\u05D9\u05D5\u05DC\u05D9", "\u05D0\u05D5\u05D2\u05D5\u05E1\u05D8", "\u05E1\u05E4\u05D8\u05DE\u05D1\u05E8", "\u05D0\u05D5\u05E7\u05D8\u05D5\u05D1\u05E8", "\u05E0\u05D5\u05D1\u05DE\u05D1\u05E8", "\u05D3\u05E6\u05DE\u05D1\u05E8"];
-  var CITIES = ["\u05EA\u05DC \u05D0\u05D1\u05D9\u05D1", "\u05D9\u05E8\u05D5\u05E9\u05DC\u05D9\u05DD", "\u05D7\u05D9\u05E4\u05D4", "\u05D1\u05D0\u05E8 \u05E9\u05D1\u05E2", "\u05E8\u05D7\u05D5\u05D1\u05D5\u05EA", "\u05E8\u05D0\u05E9\u05D5\u05DF \u05DC\u05E6\u05D9\u05D5\u05DF", "\u05E0\u05EA\u05E0\u05D9\u05D4", "\u05D4\u05E8\u05E6\u05DC\u05D9\u05D4", "\u05E8\u05E2\u05E0\u05E0\u05D4", "\u05DB\u05E4\u05E8 \u05E1\u05D1\u05D0", "\u05DE\u05D5\u05D3\u05D9\u05E2\u05D9\u05DF", "\u05D0\u05E9\u05D3\u05D5\u05D3", "\u05D0\u05E9\u05E7\u05DC\u05D5\u05DF", "\u05D9\u05E4\u05D5", "\u05E6\u05E4\u05EA", "\u05E7\u05D9\u05E1\u05E8\u05D9\u05D4", "\u05D6\u05DB\u05E8\u05D5\u05DF \u05D9\u05E2\u05E7\u05D1", "\u05E4\u05EA\u05D7 \u05EA\u05E7\u05D5\u05D5\u05D4", "\u05D7\u05D5\u05DC\u05D5\u05DF", "\u05D1\u05EA \u05D9\u05DD", "\u05E8\u05DE\u05EA \u05D2\u05DF", "\u05D2\u05D1\u05E2\u05EA\u05D9\u05D9\u05DD", "\u05D4\u05D5\u05D3 \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05E8\u05DE\u05EA \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05DB\u05E8\u05DE\u05D9\u05D0\u05DC", "\u05E0\u05D4\u05E8\u05D9\u05D4", "\u05E2\u05E4\u05D5\u05DC\u05D4", "\u05D8\u05D1\u05E8\u05D9\u05D4", "\u05D0\u05D9\u05DC\u05EA", "\u05D9\u05E7\u05E0\u05E2\u05DD", "\u05D1\u05E0\u05D9\u05DE\u05D9\u05E0\u05D4", "\u05E9\u05D5\u05D4\u05DD", "\u05E7\u05E8\u05D9\u05D9\u05EA \u05D0\u05D5\u05E0\u05D5", "\u05E0\u05E1 \u05E6\u05D9\u05D5\u05E0\u05D4", "\u05D2\u05D3\u05E8\u05D4", "\u05D9\u05D1\u05E0\u05D4", "\u05E2\u05DB\u05D5"];
+  var CITIES = ["\u05EA\u05DC \u05D0\u05D1\u05D9\u05D1", "\u05D9\u05E8\u05D5\u05E9\u05DC\u05D9\u05DD", "\u05D7\u05D9\u05E4\u05D4", "\u05D1\u05D0\u05E8 \u05E9\u05D1\u05E2", "\u05E8\u05D7\u05D5\u05D1\u05D5\u05EA", "\u05E8\u05D0\u05E9\u05D5\u05DF \u05DC\u05E6\u05D9\u05D5\u05DF", "\u05E0\u05EA\u05E0\u05D9\u05D4", "\u05D4\u05E8\u05E6\u05DC\u05D9\u05D4", "\u05E8\u05E2\u05E0\u05E0\u05D4", "\u05DB\u05E4\u05E8 \u05E1\u05D1\u05D0", "\u05DE\u05D5\u05D3\u05D9\u05E2\u05D9\u05DF", "\u05D0\u05E9\u05D3\u05D5\u05D3", "\u05D0\u05E9\u05E7\u05DC\u05D5\u05DF", "\u05D9\u05E4\u05D5", "\u05E6\u05E4\u05EA", "\u05E7\u05D9\u05E1\u05E8\u05D9\u05D4", "\u05D6\u05DB\u05E8\u05D5\u05DF \u05D9\u05E2\u05E7\u05D1", "\u05E4\u05EA\u05D7 \u05EA\u05E7\u05D5\u05D5\u05D4", "\u05D7\u05D5\u05DC\u05D5\u05DF", "\u05D1\u05EA \u05D9\u05DD", "\u05E8\u05DE\u05EA \u05D2\u05DF", "\u05D2\u05D1\u05E2\u05EA\u05D9\u05D9\u05DD", "\u05D4\u05D5\u05D3 \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05E8\u05DE\u05EA \u05D4\u05E9\u05E8\u05D5\u05DF", "\u05DB\u05E8\u05DE\u05D9\u05D0\u05DC", "\u05E0\u05D4\u05E8\u05D9\u05D4", "\u05E2\u05E4\u05D5\u05DC\u05D4", "\u05D8\u05D1\u05E8\u05D9\u05D4", "\u05D0\u05D9\u05DC\u05EA", "\u05D9\u05E7\u05E0\u05E2\u05DD", "\u05D1\u05E0\u05D9\u05DE\u05D9\u05E0\u05D4", "\u05E9\u05D5\u05D4\u05DD", "\u05E7\u05E8\u05D9\u05D9\u05EA \u05D0\u05D5\u05E0\u05D5", "\u05E0\u05E1 \u05E6\u05D9\u05D5\u05E0\u05D4", "\u05D2\u05D3\u05E8\u05D4", "\u05D9\u05D1\u05E0\u05D4", "\u05E2\u05DB\u05D5", "\u05E4\u05E8\u05D3\u05E1 \u05D7\u05E0\u05D4", "\u05DB\u05E8\u05DB\u05D5\u05E8", "\u05D7\u05D3\u05E8\u05D4", "\u05D0\u05D1\u05DF \u05D9\u05D4\u05D5\u05D3\u05D4", "\u05DB\u05E4\u05E8 \u05D9\u05D5\u05E0\u05D4", "\u05E7\u05D3\u05D9\u05DE\u05D4", "\u05E8\u05D0\u05E9 \u05D4\u05E2\u05D9\u05DF", "\u05D9\u05D4\u05D5\u05D3", "\u05D0\u05D5\u05E8 \u05D9\u05D4\u05D5\u05D3\u05D4", "\u05D1\u05D9\u05EA \u05E9\u05DE\u05E9", "\u05DE\u05D1\u05E9\u05E8\u05EA \u05E6\u05D9\u05D5\u05DF", "\u05E7\u05E8\u05D9\u05D9\u05EA \u05D8\u05D1\u05E2\u05D5\u05DF", "\u05D8\u05D1\u05E2\u05D5\u05DF", "\u05E2\u05EA\u05DC\u05D9\u05EA", "\u05D0\u05D5\u05E8 \u05E2\u05E7\u05D9\u05D1\u05D0", "\u05D2\u05D1\u05E2\u05EA \u05E2\u05D3\u05D4", "\u05E8\u05DE\u05DC\u05D4", "\u05DC\u05D5\u05D3", "\u05E0\u05E6\u05E8\u05EA", "\u05E2\u05DE\u05E7 \u05D7\u05E4\u05E8", "\u05DE\u05E2\u05DC\u05D4 \u05D4\u05D7\u05DE\u05D9\u05E9\u05D4", "\u05D2\u05D3\u05E8\u05D5\u05EA"];
   var PKGS = ["\u05E1\u05D8\u05D9\u05DC\u05E1", "\u05D5\u05D9\u05D3\u05D0\u05D5", "\u05DE\u05D2\u05E0\u05D8\u05D9\u05DD", "\u05D0\u05DC\u05D1\u05D5\u05DD", "\u05E8\u05D7\u05E4\u05DF", "\u05D8\u05E8\u05D5\u05DD \u05D7\u05EA\u05D5\u05E0\u05D4", "\u05E6\u05D9\u05DC\u05D5\u05DE\u05D9 \u05D7\u05D5\u05E5", "\u05DE\u05D2\u05E0\u05D8"];
   var NOT_NAME = /whatsapp|instagram|online|מחובר|מקליד|הודעה|היום|אתמול|הקלד|הקלידו|הודעות|שיחה|מוצפנות|תמונה|קול|חיפוש|chat|gmail|inbox|שלום|היי|תודה|חתונה|אנחנו|מתחתנים/i;
   var EN_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -11519,6 +11519,12 @@ ${text}` : ""}`;
       if (words2.length >= 2 && words2.length <= 4 && words2.every((w2) => /^(?:[א-ת'"-]{2,}|[A-Z][a-z'-]{2,})$/.test(w2))) return words2.join(" ");
     }
     return "";
+  }
+  function instaHandle(text) {
+    const lines = text.split("\n").map((l2) => l2.trim());
+    const at2 = lines.findIndex((l2) => /view profile|הצגת הפרופיל|לצפייה בפרופיל/i.test(l2));
+    const h2 = at2 > 0 ? lines[at2 - 1] : "";
+    return /^[a-z0-9._]{3,30}$/.test(h2) && /[a-z]/.test(h2) ? h2 : "";
   }
   function guessName(text) {
     const ig = instaName(text);
@@ -11542,7 +11548,7 @@ ${text}` : ""}`;
       return `${d2.slice(0, 3)}-${d2.slice(3, 6)}-${d2.slice(6)}`;
     }))];
     const email = clean.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? "";
-    const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? "";
+    const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? instaHandle(clean);
     const cd = clean.match(new RegExp(`\\b(\\d{1,2})\\s+(${EN_MONTHS.join("|")})[A-Z]*\\s+(\\d{4})\\b`, "i"));
     const chatDay = cd ? new Date(+cd[3], EN_MONTHS.indexOf(cd[2].toUpperCase()), +cd[1]) : void 0;
     let date = "", dateAlt = "";
@@ -11591,6 +11597,10 @@ ${text}` : ""}`;
       if (CITIES.includes(w2[1].trim())) {
         if (!city) city = w2[1].trim();
       } else venue = w2[1].trim();
+    }
+    if (city && !venue) {
+      const vc = clean.match(new RegExp(`(?:^|[\\s,])\u05D1([\u05D0-\u05EA"'][\u05D0-\u05EA"'-]{1,20}(?:\\s[\u05D0-\u05EA"'-]{2,20})?)\\s*,?\\s*(?:\u05D1|\u05DC)?${city}`));
+      if (vc && !/^(?:חתונה|אירוע|אזור|איזור|סביבת|עיר|מושב|קיבוץ|גן|אולם)$/.test(vc[1])) venue = vc[1].trim();
     }
     if (city) venue = venue.replace(new RegExp(`\\s*(?:\u05D1|,)\\s*${city}.*$`), "").trim();
     if (venue) why.venue = "\u05E0\u05DC\u05E7\u05D7 \u05DE\u05D4\u05D8\u05E7\u05E1\u05D8, \u05DB\u05D3\u05D0\u05D9 \u05DC\u05D5\u05D5\u05D3\u05D0 \u05D0\u05EA \u05D4\u05E9\u05DD \u05D4\u05DE\u05DC\u05D0";
@@ -11782,7 +11792,7 @@ Content-Type: ${m2[1]}\r
 `).getBytes();
     const tail = Utilities.newBlob(`\r
 --${boundary}--`).getBytes();
-    const up = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=he&fields=id", {
+    const up = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=iw&fields=id", {
       method: "post",
       contentType: "multipart/related; boundary=" + boundary,
       payload: head.concat(Utilities.base64Decode(m2[2]), tail),
