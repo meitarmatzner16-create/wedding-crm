@@ -292,7 +292,7 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px }
 .sec-head h2 { margin: 0 }
 .count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; background: var(--blush); font-size: 14px; margin-inline-start: 6px }
-.acards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin-bottom: 20px }
+.acards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: 12px; margin-bottom: 20px }
 .acard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 8px }
 .acard.late { border-color: color-mix(in srgb, var(--acc) 55%, transparent); background: var(--late-bg) }
 .acard .tag { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--blush) }
