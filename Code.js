@@ -21,6 +21,7 @@ var CRM = (() => {
   var main_exports = {};
   __export(main_exports, {
     api_extract: () => api_extract,
+    api_learn: () => api_learn,
     api_load: () => api_load,
     api_removeCouple: () => api_removeCouple,
     api_saveCouple: () => api_saveCouple,
@@ -11361,6 +11362,7 @@ var CRM = (() => {
       insta: str,
       date: str,
       dateAlt: str,
+      hebrewDate: str,
       guests: str,
       source: { type: "string", enum: ["instagram", "facebook", "tiktok", "google", "site", "whatsapp", "email", "referral", "other"] },
       city: str,
@@ -11377,10 +11379,10 @@ var CRM = (() => {
         }
       }
     },
-    required: ["name", "phones", "email", "insta", "date", "dateAlt", "guests", "source", "city", "venue", "pkg", "notes", "review"],
+    required: ["name", "phones", "email", "insta", "date", "dateAlt", "hebrewDate", "guests", "source", "city", "venue", "pkg", "notes", "review"],
     additionalProperties: false
   };
-  var extractPrompt = (todayKey, text) => `You read an inquiry that a couple sent to an Israeli wedding photographer: screenshots of a WhatsApp,
+  var extractPrompt = (todayKey, text, corrections2 = []) => `You read an inquiry that a couple sent to an Israeli wedding photographer: screenshots of a WhatsApp,
 Instagram, Facebook or email conversation, and/or pasted text. Pull out the lead's details.
 
 Rules:
@@ -11394,16 +11396,106 @@ Rules:
   occurrence after the date the chat itself shows (e.g. "19 NOV 2025" above the messages), else after today (${todayKey}).
   A month followed by a two-digit number is month and year: "\u05D1\u05E0\u05D5\u05D1\u05DE\u05D1\u05E8 26" = November 2026, not the 26th.
   If a likely day is given with doubt (e.g. "90% 10/11"), fill date with it and list date in review with the reason.
+- hebrewDate: if they gave a Hebrew-calendar date (e.g. '\u05D8"\u05D5 \u05D1\u05D0\u05D1', '\u05DB"\u05D2 \u05D0\u05DC\u05D5\u05DC \u05EA\u05E9\u05E4"\u05D6'), copy it exactly here
+  and leave date "" (it is converted with a Hebrew calendar). Else "".
 - dateAlt: when there is no exact day, what they wrote, normalized, e.g. "\u05E0\u05D5\u05D1\u05DE\u05D1\u05E8 2026" or "\u05D9\u05D5\u05E0\u05D9 \u05D0\u05D5 \u05D9\u05D5\u05DC\u05D9 2027". Else "".
 - venue: the hall, garden or place name. "\u05D4\u05D7\u05EA\u05D5\u05E0\u05D4 \u05D1\u05D3\u05D5\u05E8\u05D9\u05D4" means venue "\u05D3\u05D5\u05E8\u05D9\u05D4" (drop the Hebrew prefix \u05D1).
   If the place is a city or town, put it in city instead and leave venue "".
-- source: the channel the screenshot comes from (the app's look), or how they said they heard of her.
+- source: the channel the screenshot comes from, by the app's look: WhatsApp (chat bubbles, "\u05D4\u05D5\u05D3\u05E2\u05D5\u05EA \u05D5\u05E9\u05D9\u05D7\u05D5\u05EA \u05DE\u05D5\u05E6\u05E4\u05E0\u05D5\u05EA",
+  last seen / online under the name), Instagram ("View profile", @handle, "Active ... ago", Instagram icons), Facebook
+  Messenger (Messenger header, "You're friends on Facebook"), Gmail/email (subject line, From/To). If the couple wrote
+  that someone recommended her, source is referral. If you can't tell, "other" and list source in review.
 - guests: the number of guests as digits, or "".
 - notes: one or two short Hebrew sentences with what the couple asked for (budget, special requests).
-- review: every field you filled by guessing, with a short Hebrew reason. Leave it empty if everything was written plainly.
-${text ? `
+- review: every field you filled by guessing or read from blurry, cut-off or partly hidden text, with a short Hebrew reason. Leave it empty if everything was written plainly.
+${corrections2.length ? `
+The photographer corrected these readings before. Learn from them:
+${corrections2.map((c2) => `- ${c2.field}: you read "${c2.read}", correct is "${c2.fixed}"`).join("\n")}
+` : ""}${text ? `
 Pasted text:
 ${text}` : ""}`;
+
+  // src/lib/cleanLead.ts
+  var HEB_MONTHS = [
+    [/^ניסן$/, months.NISAN],
+    [/^אייר$/, months.IYYAR],
+    [/^סיוו?ן$/, months.SIVAN],
+    [/^תמוז$/, months.TAMUZ],
+    [/^(מנחם[\s-]*)?אב$/, months.AV],
+    [/^אלול$/, months.ELUL],
+    [/^תשרי$/, months.TISHREI],
+    [/^(מר)?חשוו?ן$/, months.CHESHVAN],
+    [/^כסלי?ו$/, months.KISLEV],
+    [/^טבת$/, months.TEVET],
+    [/^שבט$/, months.SHVAT],
+    [/^אדר\s*(ב|ב'|שני)$/, months.ADAR_II],
+    [/^אדר(\s*(א|א'|ראשון))?$/, months.ADAR_I]
+  ];
+  function hebrewToGreg(s2, from = today()) {
+    const m2 = s2.trim().replace(/[׳']/g, "'").replace(/[״“”]/g, '"').match(/^([א-ת"']{1,4})\s+ב?(.+?)(?:\s+(ה?ת[א-ת"']{1,4}))?$/);
+    if (!m2) return "";
+    const day2 = gematriyaStrToNum(m2[1]);
+    const month = HEB_MONTHS.find(([re2]) => re2.test(m2[2].trim()))?.[1];
+    if (!month || day2 < 1 || day2 > 30) return "";
+    const make = (y3) => {
+      const mo2 = month === months.ADAR_II && !HDate.isLeapYear(y3) ? months.ADAR_I : month;
+      return day2 > HDate.daysInMonth(mo2, y3) ? null : new HDate(day2, mo2, y3).greg();
+    };
+    if (m2[3]) {
+      const g3 = make(5e3 + gematriyaStrToNum(m2[3].replace(/^ה/, "")));
+      return g3 ? key(g3) : "";
+    }
+    const y2 = new HDate(from).getFullYear();
+    const g2 = [make(y2), make(y2 + 1)].find((d2) => d2 && d2 >= from);
+    return g2 ? key(g2) : "";
+  }
+  function cleanLead(x2, now = today()) {
+    const review = [...x2.review];
+    const flag = (field, reason) => {
+      if (!review.some((r2) => r2.field === field)) review.push({ field, reason });
+    };
+    const phones = [...new Set(x2.phones.map(normPhone2).filter(Boolean))];
+    const bad = x2.phones.filter((p2) => !normPhone2(p2));
+    if (bad.length) flag("phone", `\u05DE\u05E1\u05E4\u05E8 \u05E9\u05DC\u05D0 \u05E0\u05E8\u05D0\u05D4 \u05DB\u05DE\u05D5 \u05D8\u05DC\u05E4\u05D5\u05DF \u05D9\u05E9\u05E8\u05D0\u05DC\u05D9: ${bad.join(", ")}`);
+    let email = x2.email.trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      flag("email", `\u05DB\u05EA\u05D5\u05D1\u05EA \u05DC\u05D0 \u05EA\u05E7\u05D9\u05E0\u05D4: ${email}`);
+      email = "";
+    }
+    let { date, dateAlt } = x2;
+    if (date) {
+      const d2 = /^\d{4}-\d{2}-\d{2}$/.test(date) ? parse(date) : null;
+      if (!d2 || key(d2) !== date) {
+        flag("date", `\u05EA\u05D0\u05E8\u05D9\u05DA \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF: ${date}`);
+        dateAlt || (dateAlt = date);
+        date = "";
+      } else if (d2 < now) {
+        flag("date", `\u05D4\u05EA\u05D0\u05E8\u05D9\u05DA ${date} \u05DB\u05D1\u05E8 \u05E2\u05D1\u05E8`);
+        dateAlt || (dateAlt = date);
+        date = "";
+      }
+    }
+    if (x2.hebrewDate) {
+      const g2 = hebrewToGreg(x2.hebrewDate, now);
+      if (g2 && !date) {
+        date = g2;
+        flag("date", `\u05D4\u05D5\u05DE\u05E8 \u05DE\u05D4\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05D1\u05E8\u05D9 "${x2.hebrewDate}"`);
+      } else if (!g2) {
+        dateAlt || (dateAlt = x2.hebrewDate);
+        flag("date", `\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05EA\u05D9 \u05DC\u05D4\u05DE\u05D9\u05E8 \u05D0\u05EA "${x2.hebrewDate}"`);
+      }
+    }
+    return {
+      ...x2,
+      phones,
+      email,
+      date,
+      dateAlt: date ? "" : dateAlt,
+      insta: x2.insta.trim().replace(/^@/, "").toLowerCase(),
+      guests: x2.guests.replace(/\D/g, ""),
+      review
+    };
+  }
 
   // server/main.ts
   var SHEET = "\u05DC\u05E7\u05D5\u05D7\u05D5\u05EA";
@@ -11550,7 +11642,7 @@ ${text}` : ""}`;
       if (!m2) throw new Error("\u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05D0 \u05EA\u05E7\u05D9\u05E0\u05D4");
       return { type: "image", source: { type: "base64", media_type: m2[1], data: m2[2] } };
     });
-    content.push({ type: "text", text: extractPrompt(key(today()), text) });
+    content.push({ type: "text", text: extractPrompt(key(today()), text, corrections()) });
     const res = UrlFetchApp.fetch("https://api.anthropic.com/v1/messages", {
       method: "post",
       contentType: "application/json",
@@ -11580,7 +11672,13 @@ ${text}` : ""}`;
     const out = body.content.find((b2) => b2.type === "text")?.text;
     if (!out) throw new Error("Claude \u05DC\u05D0 \u05D4\u05D7\u05D6\u05D9\u05E8 \u05EA\u05E9\u05D5\u05D1\u05D4");
     const x2 = JSON.parse(out);
-    return JSON.stringify(x2);
+    return JSON.stringify(cleanLead(x2));
+  }
+  var corrections = () => JSON.parse(props().getProperty("CORRECTIONS") || "[]");
+  function api_learn(json) {
+    const cut = (v2) => String(v2 ?? "").slice(0, 60);
+    const fresh = JSON.parse(json).map((c2) => ({ field: cut(c2.field), read: cut(c2.read), fixed: cut(c2.fixed) }));
+    props().setProperty("CORRECTIONS", JSON.stringify([...corrections(), ...fresh].slice(-15)));
   }
   function doGet() {
     return HtmlService.createHtmlOutputFromFile("index").setTitle("\u05E0\u05D9\u05D4\u05D5\u05DC \u05D6\u05D5\u05D2\u05D5\u05EA").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -11748,6 +11846,7 @@ function api_saveCouple() { return CRM.api_saveCouple.apply(null, arguments) }
 function api_removeCouple() { return CRM.api_removeCouple.apply(null, arguments) }
 function api_saveSettings() { return CRM.api_saveSettings.apply(null, arguments) }
 function api_extract() { return CRM.api_extract.apply(null, arguments) }
+function api_learn() { return CRM.api_learn.apply(null, arguments) }
 function doGet() { return CRM.doGet.apply(null, arguments) }
 function calendarSync() { return CRM.calendarSync.apply(null, arguments) }
 function dailySummary() { return CRM.dailySummary.apply(null, arguments) }
