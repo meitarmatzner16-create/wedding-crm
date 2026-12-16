@@ -314,6 +314,8 @@ function syncCalendar(rems: ReturnType<typeof allReminders>) {
 
 export function setup() {
   const ss = book()
+  // dates are written as Israeli days; a sheet in another time zone (e.g. converted from .xlsx) shows them a day early
+  ss.setSpreadsheetTimeZone('Asia/Jerusalem')
   const sh = tab(SHEET)
   const headers = headersOf(sh)
   if (!headers.includes(H.id)) sh.getRange(1, headers.length + 1).setValue(H.id)
