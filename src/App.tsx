@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, undo } from './lib/store'
+import { useStore, undo, saveSettings } from './lib/store'
 import { hideToast, openCapture, openCouple, useCapture, useOpen, useToast } from './lib/ui'
 import { allReminders } from './lib/model'
 import { daysFrom } from './lib/dates'
@@ -15,6 +15,42 @@ const VIEWS = [
   { id: 'templates', label: 'תבניות' },
 ] as const
 type View = (typeof VIEWS)[number]['id']
+
+/** Square-crops and shrinks a photo to a small JPEG data URL (fits one Apps Script property). */
+async function portrait(file: File): Promise<string> {
+  const img = await createImageBitmap(file)
+  const side = Math.min(img.width, img.height)
+  const c = document.createElement('canvas')
+  c.width = c.height = 160
+  c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 3, side, side, 0, 0, 160, 160)
+  for (const q of [0.85, 0.75, 0.6, 0.45, 0.3]) {
+    const d = c.toDataURL('image/jpeg', q)
+    if (d.length < 8500) return d
+  }
+  return ''
+}
+
+function Photographer() {
+  const { settings } = useStore()
+  const pick = useRef<HTMLInputElement>(null)
+  const photo = settings.photo
+  return (
+    <>
+      <button className={'me' + (photo ? '' : ' empty')} onClick={() => pick.current?.click()}
+        aria-label={photo ? 'התמונה שלך. לחיצה מחליפה אותה' : 'הוספת התמונה שלך'} title={photo ? 'החלפת התמונה' : 'הוספת התמונה שלך'}>
+        {photo
+          ? <img src={photo} alt="" />
+          : <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M5 20c.9-3.6 3.7-5.6 7-5.6s6.1 2 7 5.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>}
+      </button>
+      <input ref={pick} type="file" accept="image/*" hidden onChange={async e => {
+        const f = e.target.files?.[0]; e.target.value = ''
+        if (!f) return
+        const d = await portrait(f).catch(() => '')
+        if (d) saveSettings({ ...settings, photo: d })
+      }} />
+    </>
+  )
+}
 
 const fromHash = (): View => {
   const h = location.hash.slice(1)
@@ -62,7 +98,7 @@ export default function App() {
         <div className="top-in">
           <a className="brand" href="#home">
             <svg className="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12.5" cy="16" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="19.5" cy="16" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-            <span className="brand-txt"><b>ניהול זוגות</b><small>צילום חתונות</small></span>
+            <span className="brand-txt"><span className="brand-line"><b>ניהול זוגות</b><span className="brand-name">שני קהיל</span></span><small>צילום חתונות</small></span>
           </a>
           <nav className="nav" aria-label="ניווט ראשי">
             {VIEWS.map(v => (
@@ -76,6 +112,7 @@ export default function App() {
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span>העלאת תמונה</span>
           </button>
+          <Photographer />
           <input ref={pick} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) openCapture(f) }} />
         </div>
       </header>

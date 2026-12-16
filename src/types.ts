@@ -70,4 +70,5 @@ export interface Settings {
   xWeeks: number      // weeks before wedding for design-call reminder (Q6)
   friday: boolean     // count Friday as a work day (Q1)
   sheetLink: string    // link to open the sheet itself
+  photo?: string       // photographer's portrait, small JPEG data URL (shown in the header)
 }

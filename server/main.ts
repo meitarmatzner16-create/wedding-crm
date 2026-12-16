@@ -33,7 +33,8 @@ const headersOf = (sh: GoogleAppsScript.Spreadsheet.Sheet) =>
 function loadSettings(): Settings {
   const raw = props().getProperty('SETTINGS')
   const s = raw ? JSON.parse(raw) : {}
-  return { ...DEFAULT_SETTINGS, ...s, tpl: { ...DEFAULT_SETTINGS.tpl, ...s.tpl }, sheetLink: book().getUrl() }
+  const photo = props().getProperty('PHOTO') || ''
+  return { ...DEFAULT_SETTINGS, ...s, tpl: { ...DEFAULT_SETTINGS.tpl, ...s.tpl }, sheetLink: book().getUrl(), photo }
 }
 
 function readData(): Map<string, { row: number; c: Couple }> {
@@ -168,8 +169,13 @@ export function api_removeCouple(id: string) {
 
 export function api_saveSettings(json: string) {
   const s: Settings = JSON.parse(json)
-  const { sheetLink: _, ...keep } = s // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { sheetLink: _, photo, ...keep } = s // eslint-disable-line @typescript-eslint/no-unused-vars
   props().setProperty('SETTINGS', JSON.stringify(keep))
+  // The portrait gets its own property: a script property holds at most 9 KB.
+  if (photo !== undefined) {
+    if (photo) props().setProperty('PHOTO', photo.slice(0, 9000))
+    else props().deleteProperty('PHOTO')
+  }
 }
 
 /** Reads a lead from screenshots and/or pasted text with Claude. */
