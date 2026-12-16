@@ -8,6 +8,7 @@ import Pipeline from './views/Pipeline'
 import Templates from './views/Templates'
 import CoupleCard from './views/CoupleCard'
 import ScreenshotCapture from './views/ScreenshotCapture'
+import shaniFace from './assets/shani-face.jpg'
 
 const VIEWS = [
   { id: 'home', label: 'בית' },
@@ -33,14 +34,12 @@ async function portrait(file: File): Promise<string> {
 function Photographer() {
   const { settings } = useStore()
   const pick = useRef<HTMLInputElement>(null)
-  const photo = settings.photo
+  const photo = settings.photo || shaniFace
   return (
     <>
-      <button className={'me' + (photo ? '' : ' empty')} onClick={() => pick.current?.click()}
-        aria-label={photo ? 'התמונה שלך. לחיצה מחליפה אותה' : 'הוספת התמונה שלך'} title={photo ? 'החלפת התמונה' : 'הוספת התמונה שלך'}>
-        {photo
-          ? <img src={photo} alt="" />
-          : <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M5 20c.9-3.6 3.7-5.6 7-5.6s6.1 2 7 5.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>}
+      <button className="me" onClick={() => pick.current?.click()}
+        aria-label="התמונה שלך. לחיצה מחליפה אותה" title="החלפת התמונה">
+        <img src={photo} alt="" />
       </button>
       <input ref={pick} type="file" accept="image/*" hidden onChange={async e => {
         const f = e.target.files?.[0]; e.target.value = ''

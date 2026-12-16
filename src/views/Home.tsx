@@ -8,6 +8,7 @@ import { markDone, snooze } from '../lib/actions'
 import { openCapture, openCouple, showToast } from '../lib/ui'
 import { hasBackend } from '../lib/backend'
 import type { Couple, StageId } from '../types'
+import shaniHero from '../assets/shani-hero.jpg'
 
 // ---- Action cards -----------------------------------------------------------
 type Card =
@@ -135,7 +136,7 @@ export default function Home() {
           <button className="btn light" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
           <a className="btn ghost-light" href="#templates">תבניות הודעות</a>
         </div>
-        <a className="credit" href="https://www.pexels.com/photo/elegant-wedding-portrait-in-antalya-turkiye-34206662/" target="_blank" rel="noreferrer">צילום: Samet Tecimen, Pexels</a>
+        <img className="hero-img" src={shaniHero} alt="" />
       </section>
 
       <section className="month" aria-label="סיכום חודשי">
