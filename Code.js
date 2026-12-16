@@ -11516,7 +11516,8 @@ ${text}` : ""}`;
   function loadSettings() {
     const raw = props().getProperty("SETTINGS");
     const s2 = raw ? JSON.parse(raw) : {};
-    return { ...DEFAULT_SETTINGS, ...s2, tpl: { ...DEFAULT_SETTINGS.tpl, ...s2.tpl }, sheetLink: book().getUrl() };
+    const photo = props().getProperty("PHOTO") || "";
+    return { ...DEFAULT_SETTINGS, ...s2, tpl: { ...DEFAULT_SETTINGS.tpl, ...s2.tpl }, sheetLink: book().getUrl(), photo };
   }
   function readData() {
     const sh = tab(DATA);
@@ -11631,8 +11632,12 @@ ${text}` : ""}`;
   }
   function api_saveSettings(json) {
     const s2 = JSON.parse(json);
-    const { sheetLink: _2, ...keep } = s2;
+    const { sheetLink: _2, photo, ...keep } = s2;
     props().setProperty("SETTINGS", JSON.stringify(keep));
+    if (photo !== void 0) {
+      if (photo) props().setProperty("PHOTO", photo.slice(0, 9e3));
+      else props().deleteProperty("PHOTO");
+    }
   }
   function api_extract(images, text) {
     const apiKey = props().getProperty("ANTHROPIC_API_KEY");
