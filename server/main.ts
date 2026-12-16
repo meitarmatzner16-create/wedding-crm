@@ -196,12 +196,18 @@ export function api_extract(images: string[], text: string): string {
       model: 'claude-opus-5-5',
       max_tokens: 16000,
       fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: EXTRACT_SCHEMA } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: EXTRACT_SCHEMA } },
       messages: [{ role: 'user', content }],
     }),
   })
   const body = JSON.parse(res.getContentText())
-  if (res.getResponseCode() !== 200) throw new Error('Claude: ' + (body.error?.message ?? res.getResponseCode()))
+  if (res.getResponseCode() !== 200) {
+    const msg: string = body.error?.message ?? String(res.getResponseCode())
+    if (/credit balance/i.test(msg)) throw new Error('נגמר הקרדיט בחשבון Anthropic של המפתח. צריך להוסיף קרדיט ב-console.anthropic.com (Plans & Billing). בינתיים אפשר למלא ידנית.')
+    if (res.getResponseCode() === 401) throw new Error('מפתח ה-API לא תקין. צריך להדביק מפתח חדש בהגדרות הסקריפט (ANTHROPIC_API_KEY).')
+    if (res.getResponseCode() === 429 || res.getResponseCode() === 529) throw new Error('Claude עמוס כרגע. כדאי לנסות שוב בעוד דקה.')
+    throw new Error('Claude: ' + msg)
+  }
   if (body.stop_reason === 'refusal') throw new Error('Claude לא קרא את התמונה הזאת.')
   const out = (body.content as { type: string; text?: string }[]).find(b => b.type === 'text')?.text
   if (!out) throw new Error('Claude לא החזיר תשובה')
