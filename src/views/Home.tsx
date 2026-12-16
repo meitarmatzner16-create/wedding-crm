@@ -6,7 +6,7 @@ import {
 import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../lib/dates'
 import { markDone, snooze } from '../lib/actions'
 import { openCapture, openCouple, showToast } from '../lib/ui'
-import { retryPendingSheet } from '../lib/sheetSync'
+import { hasBackend } from '../lib/backend'
 import type { Couple, StageId } from '../types'
 
 // ---- Action cards -----------------------------------------------------------
@@ -114,7 +114,6 @@ export default function Home() {
     if (why && !skip.includes(leads[i].id + leads[j].id)) pairs.push({ a: leads[j], b: leads[i], why })
   }
 
-  const pending = couples.filter(c => c.sheet === 'pending').length
   const shotsToday = couples.filter(c => c.viaShot === key(t)).length
 
   const counts = useMemo(() => Object.fromEntries(GROUPS.map(g => [g.id, couples.filter(g.has).length])), [couples])
@@ -152,12 +151,6 @@ export default function Home() {
         {shotsToday > 0 && <span className="muted">נקלטו היום מתמונה: {shotsToday}</span>}
       </section>
 
-      {pending > 0 && (
-        <div className="merge" role="alert">
-          <p><strong>{pending === 1 ? 'ליד אחד לא נשמר לטבלה' : `${pending} לידים לא נשמרו לטבלה`}.</strong> {settings.sheetUrl ? 'הם נשמרו במערכת וישלחו שוב כשהחיבור יחזור.' : 'הטבלה בדרייב עוד לא מחוברת. מחברים אותה במסך התבניות.'}</p>
-          {settings.sheetUrl && <div className="actions"><button className="btn sm" onClick={() => retryPendingSheet()}>נסי שוב</button></div>}
-        </div>
-      )}
       {pairs.map(p => (
         <div key={p.a.id + p.b.id} className="merge">
           <p><strong>אותו זוג בשני ערוצים?</strong> {coupleName(p.a)} ({SOURCES[p.a.source]}) ו{coupleName(p.b)} ({SOURCES[p.b.source]}) מתאימים לפי {p.why}.</p>
@@ -224,7 +217,7 @@ export default function Home() {
           </div>
         ) : <p className="empty">אין זוגות שמתאימים לסינון.</p>}
       </section>
-      <p className="sample">נתוני דוגמה לאב-הטיפוס.</p>
+      {!hasBackend && <p className="sample">נתוני דוגמה (מצב פיתוח). שום חשבון לא מחובר.</p>}
     </div>
   )
 }

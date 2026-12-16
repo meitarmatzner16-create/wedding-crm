@@ -10,7 +10,7 @@ import type { Couple, Source, StageId } from '../types'
 import ExitDialog from './ExitDialog'
 import Arrow from './Arrow'
 
-type Path = 'names.0' | 'names.1' | 'email' | 'insta' | 'referrer' | 'venue' | 'city' | 'pkg' | 'notes' | 'dateAlt' | 'nextPlan' | 'meetingAt'
+type Path = 'names.0' | 'names.1' | 'email' | 'insta' | 'referrer' | 'venue' | 'city' | 'pkg' | 'notes' | 'dateAlt' | 'nextPlan' | 'meetingAt' | 'lastReplyAt' | 'designAt'
 
 function Field({ c, f, label, type = 'text', wide }: { c: Couple; f: Path; label: string; type?: string; wide?: boolean }) {
   const [a, b] = f.split('.')
@@ -31,7 +31,7 @@ function Field({ c, f, label, type = 'text', wide }: { c: Couple; f: Path; label
   )
 }
 
-function NumField({ c, f, label }: { c: Couple; f: 'guests' | 'price'; label: string }) {
+function NumField({ c, f, label }: { c: Couple; f: 'guests' | 'price' | 'deposit'; label: string }) {
   return (
     <label>{label}
       <input id={`f-${f}`} inputMode="numeric" defaultValue={c[f] ?? ''} onBlur={e => {
@@ -247,8 +247,6 @@ export default function CoupleCard({ id }: { id: string }) {
           <section className="sec src-shot">
             <h2>תמונת המקור</h2>
             <button className="thumb-btn" onClick={() => setZoomShot(true)} aria-label="הגדל את תמונת המקור"><img className="thumb" src={c.shot} alt="התמונה שממנה נקלט הליד" /></button>
-            {c.sheet === 'saved' && <small className="muted">נשמר גם בטבלה בדרייב</small>}
-            {c.sheet === 'pending' && <small className="muted">עוד לא נשמר בטבלה בדרייב</small>}
             {zoomShot && <div className="modal" onClick={() => setZoomShot(false)}><img className="zoom" src={c.shot} alt="התמונה שממנה נקלט הליד" /></div>}
           </section>
         )}
@@ -274,8 +272,13 @@ export default function CoupleCard({ id }: { id: string }) {
         {c.stage === 'meeting' && (
           <section className="sec">
             <h2>נקבע משהו עם הזוג?</h2>
-            <p className="hint">אם נקבע אירוע או משימה ב-30 הימים הקרובים, תזכורת המעקב לא תופיע.</p>
-            <div className="fields"><Field c={c} f="meetingAt" label="תאריך פגישת המכירה" type="date" /><Field c={c} f="nextPlan" label="נקבע ל" type="date" /></div>
+            <p className="hint">אם נקבע אירוע או משימה ב-30 הימים הקרובים, תזכורת המעקב לא תופיע. כשהזוג עונה, ספירת המעקב מתחילה מחדש.</p>
+            <div className="fields" key={c.lastReplyAt}>
+              <Field c={c} f="meetingAt" label="תאריך פגישת המכירה" type="date" />
+              <Field c={c} f="nextPlan" label="נקבע ל" type="date" />
+              <Field c={c} f="lastReplyAt" label="הזוג ענו לאחרונה" type="date" />
+              <button className="btn sm ghost" onClick={() => saveCouple({ ...structuredClone(c), lastReplyAt: key(today()) })}>הזוג ענו היום</button>
+            </div>
           </section>
         )}
 
@@ -309,6 +312,9 @@ export default function CoupleCard({ id }: { id: string }) {
             <NumField c={c} f="guests" label="מספר אורחים" />
             <Field c={c} f="pkg" label="חבילה" />
             <NumField c={c} f="price" label="מחיר שסוכם (₪)" />
+            <NumField c={c} f="deposit" label="מקדמה (₪)" />
+            <label className="check"><input id="f-deppaid" type="checkbox" checked={!!c.depositPaid} onChange={e => saveCouple({ ...structuredClone(c), depositPaid: e.target.checked })} />המקדמה התקבלה</label>
+            {si(c.stage) >= si('closed') && <Field c={c} f="designAt" label="תאריך שיחת איפיון" type="date" />}
             <label>מקור
               <select id="f-source" value={c.source} onChange={e => saveCouple({ ...structuredClone(c), source: e.target.value as Source })}>
                 {Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

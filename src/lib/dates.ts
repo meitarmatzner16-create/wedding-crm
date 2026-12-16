@@ -36,8 +36,7 @@ export const relDays = (d: Date) => {
 }
 
 // ---- Holidays (Israel), from the Hebrew calendar library -------------------
-// Days off: yom tov days, their eves, and Yom HaAtzmaut. Chol HaMoed counts as
-// a work day for now (open question Q1).
+// Days off: yom tov days, their eves, Chol HaMoed and Yom HaAtzmaut (Q1).
 const holCache = new Map<number, Map<string, string>>()
 const stripNiqqud = (s: string) => s.replace(/[֑-ׇ]/g, '')
 
@@ -52,7 +51,7 @@ function holidaysOf(year: number) {
   for (const e of evs) {
     const f = e.getFlags()
     const desc = e.getDesc()
-    const chag = f & flags.CHAG
+    const chag = f & (flags.CHAG | flags.CHOL_HAMOED)
     const erev = (f & flags.EREV) && !/Purim|Chanukah|Tish|Shoah|Lag|Zikaron/.test(desc)
     const atzmaut = /Yom HaAtzma/.test(desc)
     if (chag || erev || atzmaut) m.set(key(e.getDate().greg()), stripNiqqud(e.render('he')))
