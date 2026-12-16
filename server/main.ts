@@ -209,7 +209,7 @@ function driveOcr(dataUrl: string): string {
   const meta = JSON.stringify({ name: 'crm-ocr-' + Date.now(), mimeType: 'application/vnd.google-apps.document' })
   const head = Utilities.newBlob(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${m[1]}\r\n\r\n`).getBytes()
   const tail = Utilities.newBlob(`\r\n--${boundary}--`).getBytes()
-  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=he&fields=id', {
+  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=iw&fields=id', {
     method: 'post',
     contentType: 'multipart/related; boundary=' + boundary,
     payload: head.concat(Utilities.base64Decode(m[2]), tail),

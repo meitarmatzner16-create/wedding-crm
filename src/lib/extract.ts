@@ -13,7 +13,7 @@ export interface Extracted {
   why: Record<string, string>  // fields to review, with the reason
 }
 
-const CITIES = ['תל אביב', 'ירושלים', 'חיפה', 'באר שבע', 'רחובות', 'ראשון לציון', 'נתניה', 'הרצליה', 'רעננה', 'כפר סבא', 'מודיעין', 'אשדוד', 'אשקלון', 'יפו', 'צפת', 'קיסריה', 'זכרון יעקב', 'פתח תקווה', 'חולון', 'בת ים', 'רמת גן', 'גבעתיים', 'הוד השרון', 'רמת השרון', 'כרמיאל', 'נהריה', 'עפולה', 'טבריה', 'אילת', 'יקנעם', 'בנימינה', 'שוהם', 'קריית אונו', 'נס ציונה', 'גדרה', 'יבנה', 'עכו']
+const CITIES = ['תל אביב', 'ירושלים', 'חיפה', 'באר שבע', 'רחובות', 'ראשון לציון', 'נתניה', 'הרצליה', 'רעננה', 'כפר סבא', 'מודיעין', 'אשדוד', 'אשקלון', 'יפו', 'צפת', 'קיסריה', 'זכרון יעקב', 'פתח תקווה', 'חולון', 'בת ים', 'רמת גן', 'גבעתיים', 'הוד השרון', 'רמת השרון', 'כרמיאל', 'נהריה', 'עפולה', 'טבריה', 'אילת', 'יקנעם', 'בנימינה', 'שוהם', 'קריית אונו', 'נס ציונה', 'גדרה', 'יבנה', 'עכו', 'פרדס חנה', 'כרכור', 'חדרה', 'אבן יהודה', 'כפר יונה', 'קדימה', 'ראש העין', 'יהוד', 'אור יהודה', 'בית שמש', 'מבשרת ציון', 'קריית טבעון', 'טבעון', 'עתלית', 'אור עקיבא', 'גבעת עדה', 'רמלה', 'לוד', 'נצרת', 'עמק חפר', 'מעלה החמישה', 'גדרות']
 const PKGS = ['סטילס', 'וידאו', 'מגנטים', 'אלבום', 'רחפן', 'טרום חתונה', 'צילומי חוץ', 'מגנט']
 const NOT_NAME = /whatsapp|instagram|online|מחובר|מקליד|הודעה|היום|אתמול|הקלד|הקלידו|הודעות|שיחה|מוצפנות|תמונה|קול|חיפוש|chat|gmail|inbox|שלום|היי|תודה|חתונה|אנחנו|מתחתנים/i
 
@@ -38,6 +38,14 @@ function instaName(text: string): string {
     if (words.length >= 2 && words.length <= 4 && words.every(w => /^(?:[א-ת'"-]{2,}|[A-Z][a-z'-]{2,})$/.test(w))) return words.join(' ')
   }
   return ''
+}
+
+/** Instagram: the handle line right above "View profile", when the OCR read it cleanly. */
+function instaHandle(text: string): string {
+  const lines = text.split('\n').map(l => l.trim())
+  const at = lines.findIndex(l => /view profile|הצגת הפרופיל|לצפייה בפרופיל/i.test(l))
+  const h = at > 0 ? lines[at - 1] : ''
+  return /^[a-z0-9._]{3,30}$/.test(h) && /[a-z]/.test(h) ? h : ''
 }
 
 /** Name at the top of a chat screenshot, or "אנחנו X ו-Y" in the text. */
@@ -65,7 +73,7 @@ export function extract(text: string, fromShot = false): Extracted {
     return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
   }))]
   const email = clean.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? ''
-  const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? ''
+  const insta = clean.match(/(?:^|\s)@([\w.]{3,30})/)?.[1] ?? clean.match(/instagram\.com\/([\w.]+)/)?.[1] ?? instaHandle(clean)
 
   // The chat's own date ("19 NOV 2025"): a date without a year is the next one after it
   const cd = clean.match(new RegExp(`\\b(\\d{1,2})\\s+(${EN_MONTHS.join('|')})[A-Z]*\\s+(\\d{4})\\b`, 'i'))
@@ -119,6 +127,11 @@ export function extract(text: string, fromShot = false): Extracted {
   const w = !venue && clean.match(new RegExp(`(?:החתונה|האירוע|מתחתנים)\\s+(?:(?:תהיה|יהיה|היא|הוא)\\s+)?ב([א-ת"'][א-ת"' -]{1,25}?)(?=\\s*(?:ב?(?:${MONTHS.join('|')})|ב?-?\\d|,|\\.|!|\\?|\\n|$))`))
   if (w && !MONTHS.includes(w[1].trim()) && !/^(?:עוד|ערך|סביבות|קיץ|חורף|אביב|סתיו|שנה)/.test(w[1])) {
     if (CITIES.includes(w[1].trim())) { if (!city) city = w[1].trim() } else venue = w[1].trim()
+  }
+  // "בוויט פרדס חנה": a place name right before the city
+  if (city && !venue) {
+    const vc = clean.match(new RegExp(`(?:^|[\\s,])ב([א-ת"'][א-ת"'-]{1,20}(?:\\s[א-ת"'-]{2,20})?)\\s*,?\\s*(?:ב|ל)?${city}`))
+    if (vc && !/^(?:חתונה|אירוע|אזור|איזור|סביבת|עיר|מושב|קיבוץ|גן|אולם)$/.test(vc[1])) venue = vc[1].trim()
   }
   if (city) venue = venue.replace(new RegExp(`\\s*(?:ב|,)\\s*${city}.*$`), '').trim()
   if (venue) why.venue = 'נלקח מהטקסט, כדאי לוודא את השם המלא'

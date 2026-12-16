@@ -33,4 +33,20 @@ describe('reading a lead from text', () => {
     expect([x.city, x.venue]).toEqual(['חיפה', ''])
     expect(extract('מתחתנים ב12 באוגוסט 2027').date).toBe('2027-08-12')
   })
+  it('Google Drive OCR of an Instagram DM: handle, place before the city, day.month', () => {
+    const x = extract(`Noa Levi > Active 28m ago
+Noa Levi
+noalevi.22
+View profile
+30 DEC AT 24,10:22
+היי! ממש אהבתי את העבודות שלך, אשמח לבדוק איתך זמינות ומחיר ל15.10
+בוויט פרדס חנה
+O Message...`, true)
+    expect([x.name, x.insta, x.source]).toEqual(['Noa Levi', 'noalevi.22', 'instagram'])
+    expect([x.venue, x.city]).toEqual(['וויט', 'פרדס חנה'])
+    expect(x.date.slice(5)).toBe('10-15')
+  })
+  it('does not take a noisy OCR handle', () => {
+    expect(extract(IG, true).insta).toBe('')
+  })
 })
