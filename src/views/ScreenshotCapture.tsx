@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, saveCouple, replaceCouples, removeCouple } from '../lib/store'
 import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '../lib/model'
 import { thumbnail } from '../lib/images'
+import { extract } from '../lib/extract'
 import { extractLead, hasBackend } from '../lib/backend'
 import { key, today } from '../lib/dates'
 import { closeCapture, openCouple, showToast } from '../lib/ui'
@@ -101,6 +102,16 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
     } finally { clearTimeout(t) }
   }
 
+  const [pasted, setPasted] = useState('')
+  function fromText() {
+    const x = extract(pasted)
+    setForm({
+      ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
+      venue: x.venue, city: x.city, date: x.date, pkg: x.pkg, guests: x.guests ? String(x.guests) : '', notes: pasted.trim().slice(0, 400),
+    })
+    setWhy(x.why); setStep('review')
+  }
+
   function reset() {
     setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr('')
   }
@@ -181,6 +192,12 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
             <button className="btn" disabled={!files.length} onClick={read}>קרא את התמונה</button>
             <button className="btn ghost" onClick={() => { setForm(emptyForm()); setStep('review') }}>מלאי ידנית</button>
           </div>
+          <details className="paste-text">
+            <summary>או הדביקי טקסט של הפנייה</summary>
+            <label className="sr" htmlFor="sc-text">טקסט הפנייה</label>
+            <textarea id="sc-text" rows={4} value={pasted} onChange={e => setPasted(e.target.value)} placeholder="לדוגמה: היי, אנחנו מתחתנים ב-12 באוגוסט בזכרון יעקב, 250 אורחים. 050-555-0199" />
+            <div className="actions"><button className="btn ghost" disabled={!pasted.trim()} onClick={fromText}>זהה פרטים מהטקסט</button></div>
+          </details>
         </>
       )}
 
