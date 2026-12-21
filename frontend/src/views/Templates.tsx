@@ -32,8 +32,13 @@ export default function Templates() {
           </section>
           <section className="panel">
             <h2>תבנית חוזה</h2>
-            <p className="hint">נוסח לדוגמה עד שתגיע התבנית שלך. בשלב 1 זה יהיה קובץ Word או PDF שאפשר להחליף.</p>
+            <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה}'}</p>
             <textarea id="tpl-contract" rows={14} defaultValue={settings.contractTpl} onBlur={e => e.target.value !== settings.contractTpl && set({ contractTpl: e.target.value })} aria-label="תבנית חוזה" />
+            <label>כתובת דף החתימה
+              <input id="s-signurl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" defaultValue={settings.signUrl ?? ''}
+                onBlur={e => { const v = e.target.value.trim(); if (v !== (settings.signUrl ?? '')) set({ signUrl: v }) }} />
+            </label>
+            <p className="hint">הכתובת של דף החתימה שפורס פעם אחת (ההוראות ב-README). בלעדיה כפתור "קישור לחתימה" לא יעבוד.</p>
           </section>
           <section className="panel">
             <h2>פורמט סיכום שיחת איפיון</h2>
