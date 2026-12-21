@@ -4,7 +4,7 @@
 // Reading back, the sheet wins: a cell only changes the couple when it differs
 // from what the couple would write itself, so edits made by hand in the sheet are
 // kept, and everything the sheet has no column for stays as it was.
-import type { Couple, Settings, StageId, Source } from '../types'
+import type { Couple, Settings, StageId, Source } from './types'
 import { addWorkdays, key, parse } from './dates'
 import { blankCouple, si, SOURCES } from './model'
 

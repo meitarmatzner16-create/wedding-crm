@@ -1,4 +1,4 @@
-import type { Couple, Settings, StageId, Source } from '../types'
+import type { Couple, Settings, StageId, Source } from './types'
 import { addDays, addWorkdays, daysFrom, fmt, isWorkday, parse, prevWorkday, today } from './dates'
 
 export const STAGES: { id: StageId; label: string; part: 'sales' | 'prod' }[] = [

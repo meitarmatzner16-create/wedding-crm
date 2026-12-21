@@ -9,9 +9,9 @@
 //                         its date, and a new lead or "בשיחה" moves to "פגישת מכירה"
 // The calendar wins: a moved event moves the date. Nothing is ever moved backwards,
 // and a couple that left the pipeline (lost / cancelled) is never touched.
-import type { CalKind, Couple } from '../types'
-import { key, today } from './dates'
-import { si, waNumber } from './model'
+import type { CalKind, Couple } from '../shared/types'
+import { key, today } from '../shared/dates'
+import { si, waNumber } from '../shared/model'
 
 export interface CalEvent { id: string; title: string; desc: string; start: string } // start: YYYY-MM-DD
 

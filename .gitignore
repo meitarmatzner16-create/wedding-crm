@@ -22,7 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-public/ocr/
+frontend/public/ocr/
 
 # Apps Script build output (npm run build:gas)
 apps-script/Code.js

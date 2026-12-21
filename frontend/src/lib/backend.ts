@@ -1,7 +1,7 @@
-// Calls into the Apps Script backend (server/main.ts) when the app is served by it.
+// Calls into the Apps Script backend (backend/main.ts) when the app is served by it.
 // Outside Apps Script (npm run dev) there is no backend: the app runs on sample data.
-import type { Couple, Settings } from '../types'
-import type { Correction, Extracted } from './extractSchema'
+import type { Couple, Settings } from '../../../shared/types'
+import type { Correction, Extracted } from '../../../shared/extractSchema'
 
 type Run = Record<string, (...a: unknown[]) => void> & {
   withSuccessHandler(f: (v: unknown) => void): Run

@@ -1,6 +1,6 @@
 // What Claude returns when it reads a lead from screenshots or pasted text.
 // Used by the backend (request) and by the capture screen (form).
-import type { Source } from '../types'
+import type { Source } from './types'
 
 export interface Extracted {
   name: string; phones: string[]; email: string; insta: string; date: string; dateAlt: string; hebrewDate: string; guests: string

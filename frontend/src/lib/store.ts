@@ -3,8 +3,8 @@
 // Under `npm run dev` there is no backend, and the app runs on sample data in localStorage.
 // The rest of the app only uses useStore(), saveCouple(), removeCouple() and saveSettings().
 import { useSyncExternalStore } from 'react'
-import type { Couple, Settings } from '../types'
-import { DEFAULT_SETTINGS, sampleCouples } from './seed'
+import type { Couple, Settings } from '../../../shared/types'
+import { DEFAULT_SETTINGS, sampleCouples } from '../../../shared/seed'
 import * as api from './backend'
 import { showToast } from './ui'
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { fromRow, H, toRow, type Row } from '../src/lib/rowmap'
-import { blankCouple, reminders } from '../src/lib/model'
-import { addDays, addWorkdays, isWorkday, key, today } from '../src/lib/dates'
-import { DEFAULT_SETTINGS as S } from '../src/lib/seed'
-import { summaryHtml } from '../server/main'
-import type { Couple } from '../src/types'
+import { fromRow, H, toRow, type Row } from '../shared/rowmap'
+import { blankCouple, reminders } from '../shared/model'
+import { addDays, addWorkdays, isWorkday, key, today } from '../shared/dates'
+import { DEFAULT_SETTINGS as S } from '../shared/seed'
+import { summaryHtml } from '../backend/main'
+import type { Couple } from '../shared/types'
 
 function couple(p: Partial<Couple> = {}): Couple {
   return { ...blankCouple(), names: ['דנה', 'יוסי'], phones: [{ n: '054-123-4567', who: '' }], ...p }

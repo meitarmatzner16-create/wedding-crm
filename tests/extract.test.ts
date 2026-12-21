@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extract } from '../src/lib/extract'
+import { extract } from '../shared/extract'
 
 // OCR of a dark-mode Instagram DM (shortened)
 const IG = `Yuval Mage... >

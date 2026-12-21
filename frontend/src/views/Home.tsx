@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { useStore, replaceCouples } from '../lib/store'
 import {
   addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, sameCouple, si, SOURCES, stageLabel, type Reminder,
-} from '../lib/model'
-import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../lib/dates'
+} from '../../../shared/model'
+import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../../../shared/dates'
 import { markDone, snooze } from '../lib/actions'
 import { openCapture, openCouple, showToast } from '../lib/ui'
 import { hasBackend } from '../lib/backend'
-import type { Couple, StageId } from '../types'
+import type { Couple, StageId } from '../../../shared/types'
 import shaniHero from '../assets/shani-hero.jpg'
 
 // ---- Action cards -----------------------------------------------------------

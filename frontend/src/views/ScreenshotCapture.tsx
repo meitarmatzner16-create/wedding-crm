@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, saveCouple, replaceCouples, removeCouple } from '../lib/store'
-import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '../lib/model'
+import { blankCouple, coupleName, mergeCouples, sameCouple, si, SOURCES } from '../../../shared/model'
 import { thumbnail } from '../lib/images'
-import { extract } from '../lib/extract'
+import { extract } from '../../../shared/extract'
 import { extractLead, hasBackend, learn } from '../lib/backend'
-import { cleanLead } from '../lib/cleanLead'
+import { cleanLead } from '../../../shared/cleanLead'
 import { hasOcr, readImages } from '../lib/ocr'
-import type { Extracted } from '../lib/extractSchema'
-import { key, today } from '../lib/dates'
+import type { Extracted } from '../../../shared/extractSchema'
+import { key, today } from '../../../shared/dates'
 import { closeCapture, openCouple, showToast } from '../lib/ui'
-import type { Couple, Source } from '../types'
+import type { Couple, Source } from '../../../shared/types'
 
 const MAX_FILES = 5
 const MAX_MB = 10

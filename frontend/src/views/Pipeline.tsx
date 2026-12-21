@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { coupleName, reminders, si, SOURCES, STAGES, EXIT_LABEL } from '../lib/model'
-import { daysFrom, fmt, hoursSince, parse } from '../lib/dates'
+import { coupleName, reminders, si, SOURCES, STAGES, EXIT_LABEL } from '../../../shared/model'
+import { daysFrom, fmt, hoursSince, parse } from '../../../shared/dates'
 import { moveStage } from '../lib/actions'
 import { openCouple } from '../lib/ui'
-import type { Couple, StageId } from '../types'
+import type { Couple, StageId } from '../../../shared/types'
 import ExitDialog from './ExitDialog'
 import Arrow from './Arrow'
 

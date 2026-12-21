@@ -2,15 +2,15 @@
 // tab "לקוחות" holds one row per couple (20 columns + "מזהה במערכת"), and the tab
 // "נתוני מערכת" keeps what has no column (messages, reminder marks, summaries) as JSON.
 // Built by scripts/build-gas.mjs into apps-script/Code.js; the app itself is served by doGet.
-import type { Couple, Settings } from '../src/types'
-import { allReminders, coupleName, missingDate, sameCouple, SOURCES } from '../src/lib/model'
-import { addDays, daysFrom, fmt, hoursSince, key, today } from '../src/lib/dates'
-import { applyCalendar, type CalEvent } from '../src/lib/calendarSync'
-import { fromRow, H, STATUSES, toRow, type Row } from '../src/lib/rowmap'
-import { DEFAULT_SETTINGS } from '../src/lib/seed'
-import { EXTRACT_SCHEMA, extractPrompt, type Correction, type Extracted } from '../src/lib/extractSchema'
-import { cleanLead } from '../src/lib/cleanLead'
-import { extract } from '../src/lib/extract'
+import type { Couple, Settings } from '../shared/types'
+import { allReminders, coupleName, missingDate, sameCouple, SOURCES } from '../shared/model'
+import { addDays, daysFrom, fmt, hoursSince, key, today } from '../shared/dates'
+import { applyCalendar, type CalEvent } from './calendarSync'
+import { fromRow, H, STATUSES, toRow, type Row } from '../shared/rowmap'
+import { DEFAULT_SETTINGS } from '../shared/seed'
+import { EXTRACT_SCHEMA, extractPrompt, type Correction, type Extracted } from '../shared/extractSchema'
+import { cleanLead } from '../shared/cleanLead'
+import { extract } from '../shared/extract'
 
 const SHEET = 'לקוחות'
 const DATA = 'נתוני מערכת'

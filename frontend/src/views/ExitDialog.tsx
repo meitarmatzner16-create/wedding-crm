@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Couple } from '../types'
-import { coupleName, LOST_REASONS } from '../lib/model'
+import type { Couple } from '../../../shared/types'
+import { coupleName, LOST_REASONS } from '../../../shared/model'
 import { moveStage } from '../lib/actions'
 
 /** "לא נסגר" needs a reason; "בוטל" needs a note about the deposit. */

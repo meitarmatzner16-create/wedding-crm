@@ -1,8 +1,8 @@
 import { useStore, saveSettings, resetDemo } from '../lib/store'
-import { TPL_LABEL } from '../lib/model'
-import { fmt, today, upcomingHolidays } from '../lib/dates'
+import { TPL_LABEL } from '../../../shared/model'
+import { fmt, today, upcomingHolidays } from '../../../shared/dates'
 import { showToast } from '../lib/ui'
-import type { Settings } from '../types'
+import type { Settings } from '../../../shared/types'
 import { hasBackend } from '../lib/backend'
 
 const CONNECTIONS = [
