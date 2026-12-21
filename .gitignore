@@ -28,3 +28,6 @@ frontend/public/ocr/
 apps-script/Code.js
 apps-script/index.html
 .clasp.json
+apps-script-sign/Code.js
+apps-script-sign/sign.html
+apps-script-sign/.clasp.json

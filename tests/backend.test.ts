@@ -3,7 +3,8 @@ import { fromRow, H, toRow, type Row } from '../shared/rowmap'
 import { blankCouple, reminders } from '../shared/model'
 import { addDays, addWorkdays, isWorkday, key, today } from '../shared/dates'
 import { DEFAULT_SETTINGS as S } from '../shared/seed'
-import { summaryHtml } from '../backend/main'
+import { keepSignature, summaryHtml } from '../backend/main'
+import { applySignature, signedHtml } from '../backend/sign'
 import type { Couple } from '../shared/types'
 
 function couple(p: Partial<Couple> = {}): Couple {
@@ -99,5 +100,33 @@ describe('morning summary', () => {
     expect(html).toContain('נועה ואיתי (אחר) · עברו 24 שעות')
     expect(html).toContain('מקדמה 2500 ₪ לא התקבלה')
     expect(summaryHtml([], S, 'x')).toBe('')
+  })
+})
+
+describe('contract signing page', () => {
+  it('signing closes a couple still in sales, with the deposit open', () => {
+    const c = couple({ stage: 'contract', contract: { status: 'sent', sentAt: d(-2), text: 'חוזה', token: 'x'.repeat(36) } })
+    const n = applySignature(c, 'דנה כהן', 'https://drive/x', new Date())
+    expect(n.stage).toBe('closed')
+    expect(n.depositPaid).toBe(false)
+    expect(n.contract).toMatchObject({ status: 'signed', signedAt: d(0), signedBy: 'דנה כהן', file: 'https://drive/x', sentAt: d(-2) })
+    expect(toRow(n, S)[H.signed]).toBe('כן')
+    expect(c.stage).toBe('contract') // the input is not changed
+  })
+
+  it('a stale save from the app does not undo the signature', () => {
+    const signed = applySignature(couple({ stage: 'contract', contract: { status: 'sent', text: 'חוזה' } }), 'דנה', 'f', new Date())
+    const stale = couple({ id: signed.id, stage: 'contract', notes: 'הערה חדשה', contract: { status: 'sent', text: 'חוזה' } })
+    const kept = keepSignature(stale, signed)
+    expect(kept.contract.status).toBe('signed')
+    expect(kept.stage).toBe('closed')
+    expect(kept.notes).toBe('הערה חדשה')
+  })
+
+  it('escapes the contract text and name in the signed copy', () => {
+    const html = signedHtml('<script>x</script>', 'a"b', 'data:image/png;base64,AA==', '01/01/2027 10:00')
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).toContain('a&quot;b')
   })
 })

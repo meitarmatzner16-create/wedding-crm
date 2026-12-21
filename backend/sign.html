@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f4efe8; --panel: #fbf9f5; --ink: #1e1915; --muted: #6a5f55; --line: #ddd3c6; --line-strong: #c4b7a6; --acc: #2b241e; --hot: #9b2d45; --ok: #1f6b48 }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 'Assistant', 'Segoe UI', Arial, sans-serif }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px }
+  h1 { font: 400 clamp(30px, 6vw, 44px)/1.1 'Frank Ruhl Libre', 'Times New Roman', serif; margin: 0 0 6px }
+  .meta { color: var(--muted); margin: 0 0 22px }
+  .doc { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 22px; white-space: pre-wrap; max-height: 60vh; overflow: auto }
+  label { display: block; margin-top: 22px; font-weight: 600 }
+  input[type=text] { display: block; width: 100%; margin-top: 6px; font: inherit; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--panel); min-height: 46px }
+  .pad { position: relative; margin-top: 6px; background: #fff; border: 1px solid var(--line-strong); border-radius: 4px }
+  canvas { display: block; width: 100%; height: 180px; touch-action: none; cursor: crosshair }
+  .pad .clear { position: absolute; top: 6px; left: 6px }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 }
+  .check input { width: 22px; height: 22px; margin-top: 3px; flex: none }
+  button { font: inherit; border: 1px solid var(--line-strong); background: transparent; border-radius: 4px; padding: 6px 12px; cursor: pointer; color: var(--ink) }
+  .go { margin-top: 22px; width: 100%; min-height: 52px; background: var(--acc); color: #f8f3ec; border-color: var(--acc); font-weight: 700; font-size: 18px }
+  .go:disabled { opacity: .5; cursor: default }
+  .err { color: var(--hot); margin-top: 12px }
+  .done { color: var(--ok) }
+  a { color: inherit }
+  :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+  var DATA = <?!= data ?>;
+  var app = document.getElementById('app');
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); });
+    (kids || []).forEach(function (k) { n.appendChild(k); });
+    return n;
+  }
+  function show(title, text, cls) {
+    app.replaceChildren(el('h1', { text: title }), el('p', { text: text, class: 'meta ' + (cls || '') }));
+    window.scrollTo(0, 0);
+  }
+
+  if (!DATA) show('הקישור לא תקף', 'כדאי לבקש מהצלמת קישור חדש לחתימה.');
+  else if (DATA.signed) show('החוזה כבר נחתם', 'תודה! העותק החתום נמצא אצל הצלמת.', 'done');
+  else render();
+
+  function render() {
+    var canvas = el('canvas', { 'aria-label': 'משטח חתימה: חתמו כאן באצבע או בעכבר' });
+    var name = el('input', { type: 'text', id: 'by', autocomplete: 'name' });
+    var agree = el('input', { type: 'checkbox', id: 'agree' });
+    var go = el('button', { class: 'go', type: 'button', text: 'חתימה ושליחה' });
+    var err = el('p', { class: 'err', role: 'alert' });
+    var clear = el('button', { class: 'clear', type: 'button', text: 'ניקוי' });
+    app.replaceChildren(
+      el('h1', { text: 'חוזה לחתימה' }),
+      el('p', { class: 'meta', text: DATA.names + ' · קראו את החוזה, כתבו שם וחתמו למטה.' }),
+      el('div', { class: 'doc', tabindex: '0', text: DATA.text }),
+      el('label', { for: 'by', text: 'שם מלא של החותמ/ת' }), name,
+      el('label', { text: 'חתימה' }), el('div', { class: 'pad' }, [canvas, clear]),
+      el('label', { class: 'check' }, [agree, el('span', { text: 'קראתי את החוזה ואני מסכימ/ה לתנאיו. החתימה האלקטרונית שלי מחייבת כמו חתימה בכתב יד.' })]),
+      go, err);
+
+    // drawing, sized for sharp lines on phones
+    var ctx, drawn = false, last = null;
+    function size() {
+      var r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      canvas.width = r.width * d; canvas.height = r.height * d;
+      ctx = canvas.getContext('2d'); ctx.scale(d, d);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1e1915';
+      drawn = false;
+    }
+    size();
+    window.addEventListener('resize', function () { if (!drawn) size(); });
+    function at(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); last = at(e); });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!last) return;
+      var p = at(e);
+      ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+      last = p; drawn = true;
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) { canvas.addEventListener(t, function () { last = null; }); });
+    clear.addEventListener('click', size);
+
+    go.addEventListener('click', function () {
+      err.textContent = '';
+      if (name.value.trim().length < 2) { err.textContent = 'נא לכתוב שם מלא'; name.focus(); return; }
+      if (!drawn) { err.textContent = 'נא לחתום במשטח החתימה'; return; }
+      if (!agree.checked) { err.textContent = 'נא לסמן שקראתם ומסכימים לחוזה'; agree.focus(); return; }
+      go.disabled = true; go.textContent = 'שולח…';
+      google.script.run
+        .withSuccessHandler(function (b64) {
+          var bytes = Uint8Array.from(atob(b64), function (ch) { return ch.charCodeAt(0); });
+          var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+          show('תודה, החוזה נחתם', 'העותק החתום נשלח לצלמת.', 'done');
+          app.appendChild(el('a', { href: url, download: 'חוזה חתום.pdf', target: '_blank', text: 'להורדת העותק החתום (PDF)' }));
+        })
+        .withFailureHandler(function (e) { go.disabled = false; go.textContent = 'חתימה ושליחה'; err.textContent = e.message; })
+        .api_sign(DATA.token, DATA.text, name.value, canvas.toDataURL('image/png'));
+    });
+  }
+</script>
+</body>
+</html>

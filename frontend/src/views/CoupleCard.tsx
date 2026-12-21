@@ -168,6 +168,16 @@ function Contract({ c }: { c: Couple }) {
   const k = c.contract
   const set = (patch: Partial<Couple['contract']>) => saveCouple({ ...structuredClone(c), contract: { ...k, ...patch } }, { undoable: true })
   const label = { none: 'עוד לא נוצר', draft: 'טיוטה', sent: 'נשלח', signed: 'נחתם' }[k.status]
+  // the link's token is made once and kept, so a link already sent keeps working
+  const signLink = () => {
+    if (!settings.signUrl) return showToast('קודם מדביקים את כתובת דף החתימה במסך התבניות')
+    const token = k.token || crypto.randomUUID()
+    const n: Couple = { ...structuredClone(c), contract: { ...k, token, status: 'sent', sentAt: k.sentAt || key(today()) } }
+    if (isSales(c.stage) && c.stage !== 'contract') moveStage(n, 'contract')
+    else saveCouple(n)
+    const url = `${settings.signUrl}?t=${token}`
+    navigator.clipboard?.writeText(url).then(() => showToast('הקישור לחתימה הועתק. אפשר להדביק אותו לזוג בוואטסאפ.'), () => window.prompt('הקישור לחתימה:', url))
+  }
   return (
     <div className="contract">
       <p><span className={'chip st-' + k.status}>{label}</span>
@@ -178,9 +188,12 @@ function Contract({ c }: { c: Couple }) {
         {k.status === 'none' && <button className="btn" onClick={() => set({ status: 'draft', text: fillTemplate(settings.contractTpl, c) })}>צור חוזה מהתבנית</button>}
         {k.text && k.status !== 'signed' && <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(k.text!).then(() => showToast('החוזה הועתק'), () => showToast('ההעתקה נחסמה'))}>העתק</button>}
         {k.status === 'draft' && <button className="btn" onClick={() => { saveCouple({ ...structuredClone(c), contract: { ...k, status: 'sent', sentAt: key(today()) } }); if (isSales(c.stage)) moveStage({ ...c, contract: { ...k, status: 'sent', sentAt: key(today()) } }, 'contract') }}>סמן שנשלח</button>}
-        {k.status === 'sent' && <button className="btn" onClick={() => moveStage(c, 'closed', { contract: { ...k, status: 'signed', signedAt: key(today()) } })}>נחתם, הזוג נסגר</button>}
+        {k.text && k.status !== 'signed' && <button className="btn" onClick={signLink}>קישור לחתימה</button>}
+        {k.status === 'sent' && <button className="btn ghost" onClick={() => moveStage(c, 'closed', { contract: { ...k, status: 'signed', signedAt: key(today()) } })}>נחתם, הזוג נסגר</button>}
+        {k.file && <a className="btn ghost" href={k.file} target="_blank" rel="noreferrer">החוזה החתום (PDF)</a>}
       </div>
-      <p className="hint">בשלב 1 החוזה ייווצר מקובץ ה-Word או ה-PDF שלך, והעותק החתום יעלה לכאן.</p>
+      {k.signedBy && <p className="hint">נחתם בדף החתימה על ידי {k.signedBy}.</p>}
+      {k.text && k.status !== 'signed' && <p className="hint">"קישור לחתימה" מעתיק קישור אישי לזוג. הם קוראים את החוזה, חותמים באצבע, ה-PDF החתום נשמר בדרייב בתיקייה "חוזים חתומים", והזוג עובר ל"נסגר".</p>}
     </div>
   )
 }
