@@ -2,7 +2,7 @@
 // screenshot. Simple rules find phones, emails, Instagram handles, dates,
 // guest counts, places and packages. Nothing is invented: a field that isn't
 // found stays empty, and a guess is marked for review with the reason.
-import type { Source } from '../types'
+import type { Source } from './types'
 import { fmt, key, today } from './dates'
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']

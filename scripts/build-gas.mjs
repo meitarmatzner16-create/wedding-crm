@@ -5,12 +5,12 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 const out = 'apps-script/Code.js'
 await build({
-  entryPoints: ['server/main.ts'], bundle: true, format: 'iife', globalName: 'CRM',
+  entryPoints: ['backend/main.ts'], bundle: true, format: 'iife', globalName: 'CRM',
   target: 'es2020', outfile: out, logLevel: 'warning',
 })
 // Apps Script only sees top-level function declarations (for triggers, google.script.run
 // and the editor's Run menu), so each export gets one.
-const src = readFileSync('server/main.ts', 'utf8')
+const src = readFileSync('backend/main.ts', 'utf8')
 const names = [...src.matchAll(/^export function (\w+)/gm)].map(m => m[1])
 const stubs = names.map(n => `function ${n}() { return CRM.${n}.apply(null, arguments) }`).join('\n')
 writeFileSync(out, readFileSync(out, 'utf8') + '\n' + stubs + '\n')

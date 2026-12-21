@@ -1,6 +1,6 @@
-import type { Couple, StageId } from '../types'
-import { DATE_REMS, stageLabel, coupleName } from './model'
-import { addDays, fmt, key, today } from './dates'
+import type { Couple, StageId } from '../../../shared/types'
+import { DATE_REMS, stageLabel, coupleName } from '../../../shared/model'
+import { addDays, fmt, key, today } from '../../../shared/dates'
 import { saveCouple } from './store'
 import { showToast } from './ui'
 

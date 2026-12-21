@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyCalendar, eventKind, findCouple, type CalEvent } from '../src/lib/calendarSync'
-import { blankCouple } from '../src/lib/model'
-import { addDays, key, today } from '../src/lib/dates'
-import type { Couple } from '../src/types'
+import { applyCalendar, eventKind, findCouple, type CalEvent } from '../backend/calendarSync'
+import { blankCouple } from '../shared/model'
+import { addDays, key, today } from '../shared/dates'
+import type { Couple } from '../shared/types'
 
 const d = (n: number) => key(addDays(today(), n))
 function couple(p: Partial<Couple> = {}): Couple {

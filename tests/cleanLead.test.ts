@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLead, hebrewToGreg } from '../src/lib/cleanLead'
-import { extractPrompt, type Extracted } from '../src/lib/extractSchema'
+import { cleanLead, hebrewToGreg } from '../shared/cleanLead'
+import { extractPrompt, type Extracted } from '../shared/extractSchema'
 
 const now = new Date(2026, 11, 16) // 16/12/2026
 const lead = (p: Partial<Extracted>): Extracted => ({

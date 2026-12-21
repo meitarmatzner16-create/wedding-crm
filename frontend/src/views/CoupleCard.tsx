@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, saveCouple, removeCouple } from '../lib/store'
 import {
   coupleName, fillTemplate, isSales, reminders, si, SOURCES, stageLabel, STAGES, suggestedTpl, timeline, TPL_LABEL, waLink, EXIT_LABEL,
-} from '../lib/model'
-import { daysFrom, fmt, key, relDays, today } from '../lib/dates'
+} from '../../../shared/model'
+import { daysFrom, fmt, key, relDays, today } from '../../../shared/dates'
 import { changeDate, logMessage, markDone, moveStage, snooze } from '../lib/actions'
 import { openCouple, showToast, takeFocus } from '../lib/ui'
-import type { Couple, Source, StageId } from '../types'
+import type { Couple, Source, StageId } from '../../../shared/types'
 import ExitDialog from './ExitDialog'
 import Arrow from './Arrow'
 

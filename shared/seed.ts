@@ -1,6 +1,6 @@
 // Sample data for the prototype (stage 0). Dates are relative to the day the
 // data is first loaded, so the "Today" screen always has something to show.
-import type { Couple, Settings, StageId, Source } from '../types'
+import type { Couple, Settings, StageId, Source } from './types'
 import { addDays, key, today } from './dates'
 import { blankCouple } from './model'
 
