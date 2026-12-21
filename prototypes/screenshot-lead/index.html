@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ליד מצילום מסך</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm studio assistant, quiet and exact, Hebrew first
+   IDEA: a contact sheet: the screenshot as a print on the light table, the lead card filled in beside it
+   PICTURE: the drop zone / screenshot print itself, large, with the review card next to it
+   COLOUR and TYPE: white ground, ink #1c1a1f, deep plum #6d2a4f accent, amber for "please check"; Assistant
+   LAYOUT: title, then capture | review side by side, then the inbox of saved leads */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141215);--panel:light-dark(#f6f3f5,#1e1b1f);--line:light-dark(#e3dde1,#353036);--ink:light-dark(#1c1a1f,#f1edf0);--mute:light-dark(#6b6470,#a69ea9);--acc:light-dark(#6d2a4f,#e39cc2);--accInk:light-dark(#ffffff,#1c1a1f);--warn:light-dark(#fff1cc,#4a3a10);--warnLine:light-dark(#d9a21b,#c9951a);--ok:light-dark(#e6f3ea,#173323)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 12px}
+.lede{color:var(--mute);margin:0;max-width:62ch}
+.note{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;margin-top:22px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--panel);min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;position:relative;transition:border-color .15s}
+.drop.over{border-color:var(--acc)}
+.drop.has{padding:12px;justify-content:flex-start}
+.drop img{max-width:100%;max-height:640px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:block}
+.drop .big{font-size:22px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button,.btn{font:600 16px Assistant,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg)}
+.status{border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--panel);font-size:15px}
+.status.warn{background:var(--warn)}.status.ok{background:var(--ok)}
+.status.busy::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;margin-inline-end:8px;vertical-align:-1px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.status.busy::before{animation:none}}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 16px}
+@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:4px}.f.wide{grid-column:1/-1}
+label{font-weight:600;font-size:15px}
+input,select,textarea{font:16px Assistant,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+.f.unsure input,.f.unsure select,.f.unsure textarea{background:var(--warn);border-color:var(--warnLine)}
+.f.unsure label::after{content:" · לבדוק";color:var(--warnLine);font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400}.chk input{width:22px;min-height:22px}
+.err{color:#c0392b;font-size:13px;min-height:0}
+.actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.num{white-space:nowrap}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--panel);font-size:13px;white-space:nowrap}
+.tag.new{background:var(--acc);color:var(--accInk)}
+.x{min-height:36px;padding:0 10px;font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="band">
+  <h1>ליד חדש מצילום מסך</h1>
+  <p class="lede">מדביקים צילום מסך של שיחה מוואטסאפ או מאינסטגרם, ה-AI ממלא את פרטי הזוג, ואת בודקת ומתקנת לפני שמירה. שום דבר לא נשמר בלי אישור שלך.</p>
+  <div class="grid">
+    <section aria-label="צילום מסך">
+      <div class="drop" id="drop" tabindex="0">
+        <div id="dropEmpty">
+          <div class="big">הדביקי כאן צילום מסך</div>
+          <p class="note" style="margin:6px 0 14px">Ctrl+V / ⌘V, גרירה לכאן, או בחירת קובץ</p>
+          <div class="row">
+            <label class="btn" for="file" style="display:inline-flex;align-items:center">בחירת תמונה</label>
+            <button type="button" id="demo">נסי עם צילום לדוגמה</button>
+          </div>
+        </div>
+        <img id="shot" alt="צילום המסך שהודבק" hidden>
+        <div class="row" id="shotActions" hidden>
+          <button type="button" id="again">צילום אחר</button>
+        </div>
+        <input type="file" id="file" accept="image/*" class="vh">
+      </div>
+    </section>
+    <section class="card" aria-label="בדיקת פרטים">
+      <h2>בדיקה ועריכה</h2>
+      <div class="status" id="status" role="status">ממתין לצילום מסך.</div>
+      <form id="form" novalidate>
+        <div class="f" data-k="name1"><label for="name1">שם בן/בת זוג 1</label><input id="name1"></div>
+        <div class="f" data-k="name2"><label for="name2">שם בן/בת זוג 2</label><input id="name2"></div>
+        <div class="f" data-k="phone"><label for="phone">טלפון</label><input id="phone" inputmode="tel" dir="ltr" style="text-align:right"></div>
+        <div class="f" data-k="instagram"><label for="instagram">אינסטגרם</label><input id="instagram" dir="ltr" style="text-align:right" placeholder="@handle"></div>
+        <div class="f" data-k="date"><label for="date">תאריך חתונה</label><input id="date" placeholder="DD/MM/YYYY" inputmode="numeric" dir="ltr" style="text-align:right"><span class="err" id="dateErr"></span></div>
+        <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" id="tentative"> תאריך לא סופי / כמה אפשרויות</label></div>
+        <div class="f wide" data-k="venue"><label for="venue">אולם / מקום ועיר</label><input id="venue"></div>
+        <div class="f" data-k="guests"><label for="guests">מספר אורחים</label><input id="guests" inputmode="numeric"></div>
+        <div class="f" data-k="budget"><label for="budget">תקציב / מחיר (₪)</label><input id="budget" inputmode="numeric"></div>
+        <div class="f" data-k="source"><label for="source">מקור הליד</label>
+          <select id="source"><option value="">בחרי</option><option>וואטסאפ</option><option>אינסטגרם</option><option>מייל</option><option>המלצה</option><option>אחר</option></select></div>
+        <div class="f" data-k="heard"><label for="heard">איך שמעו עלייך</label><input id="heard" placeholder="למשל: המלצה מחברה, פוסט באינסטגרם"></div>
+        <div class="f wide" data-k="notes"><label for="notes">הערות מהשיחה</label><textarea id="notes"></textarea></div>
+        <div class="actions">
+          <button type="submit" class="pri" id="save">שמירת ליד</button>
+          <button type="button" id="clear">ניקוי</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+<div class="band">
+  <h2>לידים חדשים</h2>
+  <p class="note" style="margin:-6px 0 12px">אב-טיפוס: שלוש השורות הראשונות הן נתוני דוגמה, ולידים שתשמרי נשמרים רק בדפדפן הזה.</p>
+  <div id="inbox"></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIELDS=['name1','name2','phone','instagram','date','venue','guests','budget','source','heard','notes'];
+const SOURCES=['וואטסאפ','אינסטגרם','מייל','המלצה','אחר'];
+const SAMPLE=[
+ {id:'s1',name1:'נועה',name2:'איתי',date:'14/05/2027',venue:'גלי גליל, טבריה',guests:'350',budget:'9500',source:'אינסטגרם',heard:'פוסט של חתונה בכנרת',created:'03/12/2026',sample:true},
+ {id:'s2',name1:'שירה',name2:'דניאל',date:'',tentative:true,venue:'אזור המרכז',guests:'200',budget:'',source:'וואטסאפ',heard:'המלצה מאחותה של שירה',created:'05/12/2026',sample:true},
+ {id:'s3',name1:'מאיה',name2:'עומר',date:'02/09/2027',venue:'האחוזה, בית חנן',guests:'420',budget:'12000',source:'המלצה',heard:'צלמת וידאו (רוני)',created:'06/12/2026',sample:true}
+];
+let leads=[];try{leads=JSON.parse(localStorage.getItem('sl_leads')||'[]')}catch(e){leads=[]}
+let imgBlob=null,isDemo=false,sample=null,canImages=false,busy=false;
+const today=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+
+function status(msg,kind){const s=$('status');s.textContent=msg;s.className='status'+(kind?' '+kind:'')}
+function setUnsure(keys){document.querySelectorAll('.f[data-k]').forEach(f=>f.classList.toggle('unsure',keys.includes(f.dataset.k)))}
+function fill(d){FIELDS.forEach(k=>{const v=d[k]==null?'':String(d[k]);if(k==='source'){$(k).value=SOURCES.includes(v)?v:(v?'אחר':'')}else $(k).value=v});$('tentative').checked=!!d.tentative;$('dateErr').textContent=''}
+function clearForm(){fill({});setUnsure([])}
+
+function validDate(s){if(!s)return true;const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s.trim());if(!m)return false;const d=+m[1],mo=+m[2],y=+m[3];const dt=new Date(y,mo-1,d);return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d}
+
+function renderInbox(){
+  const all=[...leads.slice().reverse(),...SAMPLE];
+  if(!all.length){$('inbox').innerHTML='<div class="empty">עוד אין לידים.</div>';return}
+  $('inbox').innerHTML='<div class="scroll"><table class="stack"><thead><tr><th>זוג</th><th>תאריך חתונה</th><th>מקום</th><th>אורחים</th><th>תקציב</th><th>מקור</th><th>איך שמעו</th><th>נוצר</th><th></th></tr></thead><tbody>'+
+  all.map(l=>'<tr><td><strong>'+esc([l.name1,l.name2].filter(Boolean).join(' ו'))+'</strong>'+(l.sample?' <span class="tag">דוגמה</span>':' <span class="tag new">חדש</span>')+'</td>'+
+   '<td class="num">'+esc(l.date||(l.tentative?'לא סופי':'חסר'))+'</td><td>'+esc(l.venue)+'</td><td class="num">'+esc(l.guests)+'</td><td class="num">'+(l.budget?'₪'+esc(Number(l.budget).toLocaleString('he-IL')):'')+'</td>'+
+   '<td><span class="tag">'+esc(l.source)+'</span></td><td>'+esc(l.heard)+'</td><td class="num">'+esc(l.created)+'</td>'+
+   '<td>'+(l.sample?'':'<button class="x" data-del="'+esc(l.id)+'" aria-label="מחיקה">מחיקה</button>')+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function persist(){try{localStorage.setItem('sl_leads',JSON.stringify(leads))}catch(e){}}
+
+function showImage(blob,demo){
+  imgBlob=blob;isDemo=!!demo;
+  const url=URL.createObjectURL(blob);$('shot').src=url;$('shot').hidden=false;$('shotActions').hidden=false;$('dropEmpty').hidden=true;$('drop').classList.add('has');
+  clearForm();extract();
+}
+function resetShot(){imgBlob=null;$('shot').hidden=true;$('shot').removeAttribute('src');$('shotActions').hidden=true;$('dropEmpty').hidden=false;$('drop').classList.remove('has');$('file').value='';status('ממתין לצילום מסך.')}
+
+const DEMO_RESULT={name1:'רוני',name2:'עידו',phone:'052-4718390',instagram:'',date:'18/06/2027',tentative:false,venue:'מתחם הבוסתן, זכרון יעקב',guests:'280',budget:'8000',source:'וואטסאפ',heard:'ראו את התמונות שלך בחתונה של חברה (תמר ואלון)',notes:'מבקשים גם צילומי טרום חתונה. עדיין מתלבטים על חבילה.',unsure:['budget']};
+
+function prompt(){return `את/ה עוזר/ת של צלמת חתונות בישראל. בתמונה צילום מסך של שיחה (וואטסאפ או אינסטגרם) עם זוג שפונה אליה. חלץ/י את פרטי הליד.
+היום: ${today()}.
+החזר/י JSON בלבד, בלי טקסט נוסף, במבנה:
+{"name1":"","name2":"","phone":"","instagram":"","date":"DD/MM/YYYY או ריק","tentative":false,"venue":"","guests":"מספר בלבד או ריק","budget":"מספר בשקלים בלבד או ריק","source":"וואטסאפ|אינסטגרם|מייל|המלצה|אחר","heard":"","notes":"","unsure":["שמות שדות שלא בטוח/ה בהם"]}
+כללים: שמות בעברית כפי שנכתבו. source לפי מראה האפליקציה בצילום (ממשק וואטסאפ או אינסטגרם). heard = איך הזוג שמע על הצלמת, אם נאמר. אם נאמרו כמה תאריכים או תאריך לא מדויק (למשל "יוני הבא") השאר date ריק או את הסביר ביותר, סמן tentative=true ופרט ב-notes. אל תמציא: שדה שלא מופיע נשאר ריק. כל שדה שניחשת או שהקריאה בו לא ודאית הכנס ל-unsure.`}
+
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('no json');return JSON.parse(t.slice(a,b+1))}
+
+async function extract(){
+  if(!imgBlob)return;
+  if(!sample||!canImages){
+    if(isDemo){status('תצוגה בלי AI: הוצגו נתוני דוגמה. בדקי ותקני לפני שמירה.','warn');fill(DEMO_RESULT);setUnsure(DEMO_RESULT.unsure);}
+    else status('ה-AI לא זמין בתצוגה הזו. אפשר למלא ידנית לפי הצילום.','warn');
+    return;
+  }
+  busy=true;$('save').disabled=true;status('קורא את השיחה וממלא פרטים…','busy');
+  try{
+    const r=await sample(prompt(),{images:[imgBlob],modelTier:'default'});
+    const d=parseJSON(r.text||'');
+    fill(d);const uns=Array.isArray(d.unsure)?d.unsure.filter(k=>FIELDS.includes(k)):[];
+    if(d.source&&!SOURCES.includes(d.source))uns.push('source');
+    if(d.date&&!validDate(d.date)){uns.push('date')}
+    setUnsure(uns);
+    status(uns.length?'הפרטים מולאו. השדות המסומנים בצהוב דורשים בדיקה.':'הפרטים מולאו. בדקי שהכול נכון ושמרי.',uns.length?'warn':'ok');
+  }catch(e){
+    if(e&&e.code==='not_granted'){sample=null;status('לא ניתנה הרשאה ל-AI. אפשר למלא ידנית לפי הצילום.','warn')}
+    else if(e&&e.code==='rate_limited')status('יותר מדי בקשות כרגע. נסי שוב בעוד דקה, או מלאי ידנית.','warn');
+    else status('לא הצלחתי לקרוא את הצילום. אפשר למלא ידנית או לנסות צילום ברור יותר.','warn');
+  }finally{busy=false;$('save').disabled=false}
+}
+
+function takeFile(f){if(f&&f.type&&f.type.startsWith('image/'))showImage(f,false);else if(f)status('זה לא קובץ תמונה.','warn')}
+
+/* sample WhatsApp-style screenshot drawn on a canvas */
+function demoShot(){
+  const W=420,H=640,c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);
+  x.fillStyle='#efe7de';x.fillRect(0,0,W,H);x.fillStyle='#075e54';x.fillRect(0,0,W,64);
+  x.fillStyle='#fff';x.direction='rtl';x.textAlign='right';x.font='600 17px Assistant,Arial';x.fillText('רוני 052-4718390',W-62,30);x.font='13px Assistant,Arial';x.fillText('מקליד/ה…',W-62,50);
+  x.fillStyle='#cfd8dc';x.beginPath();x.arc(W-30,32,18,0,7);x.fill();
+  const msgs=[[0,'היי! ראינו את התמונות שלך בחתונה של תמר ואלון והתאהבנו 😍','10:02'],[0,'אני רוני ובן הזוג שלי עידו, אנחנו מתחתנים ב-18.6.27 במתחם הבוסתן בזכרון','10:03'],[0,'בערך 280 אורחים. רצינו לשאול על מחירים, התקציב שלנו לצילום סטילס בסביבות 8,000','10:03'],[1,'היי רוני, איזה כיף! מזל טוב 🤍 התאריך עוד פנוי אצלי','10:15'],[0,'מעולה! מעניין אותנו גם צילומי טרום חתונה','10:17']];
+  let y=84;x.font='15px Assistant,Arial';
+  for(const [me,t,tm] of msgs){
+    const words=t.split(' '),lines=[];let cur='';const maxW=260;
+    for(const w of words){const test=cur?cur+' '+w:w;if(x.measureText(test).width>maxW&&cur){lines.push(cur);cur=w}else cur=test}lines.push(cur);
+    const bw=Math.min(maxW,Math.max(...lines.map(l=>x.measureText(l).width)))+24,bh=lines.length*21+28;
+    const bx=me?W-bw-12:12;x.fillStyle=me?'#dcf8c6':'#ffffff';x.beginPath();x.roundRect?x.roundRect(bx,y,bw,bh,10):x.rect(bx,y,bw,bh);x.fill();
+    x.fillStyle='#111';lines.forEach((l,i)=>x.fillText(l,bx+bw-12,y+22+i*21));
+    x.fillStyle='#8a8a8a';x.font='11px Assistant,Arial';x.textAlign='left';x.fillText(tm,bx+10,y+bh-7);x.textAlign='right';x.font='15px Assistant,Arial';
+    y+=bh+10;
+  }
+  x.fillStyle='#fff';x.fillRect(0,H-56,W,56);x.fillStyle='#999';x.fillText('הקלדת הודעה',W-20,H-22);
+  c.toBlob(b=>b&&showImage(b,true),'image/png');
+}
+
+/* events */
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();takeFile(it.getAsFile())}});
+$('file').addEventListener('change',e=>takeFile(e.target.files[0]));
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');takeFile(e.dataTransfer.files[0])});
+$('demo').addEventListener('click',demoShot);
+$('again').addEventListener('click',()=>{resetShot();clearForm()});
+$('clear').addEventListener('click',()=>{clearForm();status(imgBlob?'הטופס נוקה.':'ממתין לצילום מסך.')});
+$('form').addEventListener('input',e=>{const f=e.target.closest('.f');if(f)f.classList.remove('unsure');if(e.target.id==='date')$('dateErr').textContent=''});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();if(busy)return;
+  const d={};FIELDS.forEach(k=>d[k]=$(k).value.trim());d.tentative=$('tentative').checked;
+  if(!d.name1&&!d.name2&&!d.phone&&!d.instagram){status('צריך לפחות שם, טלפון או אינסטגרם כדי לשמור ליד.','warn');return}
+  if(!validDate(d.date)){$('dateErr').textContent='התאריך צריך להיות בפורמט DD/MM/YYYY';$('date').focus();return}
+  d.guests=d.guests.replace(/[^\d]/g,'');d.budget=d.budget.replace(/[^\d]/g,'');
+  d.id='l'+Date.now();d.created=today();leads.push(d);persist();renderInbox();
+  status('הליד של '+([d.name1,d.name2].filter(Boolean).join(' ו')||'הזוג')+' נשמר ונוסף ללידים החדשים.','ok');
+  clearForm();resetShotSilently();
+});
+function resetShotSilently(){imgBlob=null;$('shot').hidden=true;$('shotActions').hidden=true;$('dropEmpty').hidden=false;$('drop').classList.remove('has');$('file').value=''}
+$('inbox').addEventListener('click',e=>{const id=e.target.dataset?.del;if(!id)return;leads=leads.filter(l=>l.id!==id);persist();renderInbox();status('הליד נמחק.')});
+
+renderInbox();
+if(window.claude&&claude.use){claude.use('sample').then(async s=>{if(!s)return;sample=s;try{const l=await s.limits();canImages=!!(l&&l.images)}catch(e){canImages=false}if(imgBlob)extract()})}
+}
+</script>
+</body>
+</html>
