@@ -85,4 +85,45 @@ O Message...`, true)
   it('does not take a noisy OCR handle', () => {
     expect(extract(IG, true).insta).toBe('')
   })
+  it('WhatsApp from an unsaved number: the "~name", source and date', () => {
+    const x = extract(`+972 52-55...
++972 52-555-0123
+~Noya
+מספר טלפון מישראל • לא איש קשר • אין קבוצות
+משותפות
+היי שני
+נעים מאוד
+אני מחפשת חבילת צילום וידאו סטילס
+מגנטים לחתונה שלי ב25.3 אשמח להצעת מחיר
+היי נויהג מה שלומך?
+קודם כל המון מזל טוב!`, true)
+    expect([x.name, x.phones, x.source]).toEqual(['Noya', ['052-555-0123'], 'whatsapp'])
+    expect(x.date.slice(5)).toBe('03-25')
+    expect(x.pkg).toBe('סטילס + וידאו + מגנטים')
+    expect(x.notes).not.toContain('מספר טלפון')
+  })
+  it('WhatsApp with no name and a cut number: says so, and reads the place after the date', () => {
+    const x = extract(`הודעת פתיחה אוטומטית
++972 52-555...
+Visit website >
+היי אנחנו מתחתנים בקרוב ונשמח לשמוע פרטים על צילום חתונה
+ב1 ביולי בתל יצחק קיטשן גארדן (:
+מהמם איזה כיף אני פנויה אני אשמח שנעשה שיחת טלפון`, true)
+    expect([x.name, x.phones, x.source]).toEqual(['', [], 'whatsapp'])
+    expect(x.why.name).toBeTruthy()
+    expect(x.why.phone).toContain('52-555')
+    expect(x.date.slice(5)).toBe('07-01')
+    expect(x.venue).toBe('תל יצחק קיטשן גארדן')
+    expect(x.notes).not.toContain('פנויה')
+  })
+  it('the name the photographer greets, never her own or an ordinary word', () => {
+    expect(extract('היי שני\nהיי נועה, מה שלומך?').name).toBe('נועה')
+    expect(extract('היי שני, אשמח לפרטים').name).not.toBe('שני')
+  })
+  it('a date the OCR flipped, a time that is not a date, a time of day that is not a place', () => {
+    expect(extract('החתונה שלי ב3.25').date.slice(5)).toBe('03-25')
+    expect(extract('נדבר ב17.45, החתונה ב12.8').date.slice(5)).toBe('08-12')
+    expect(extract('מתחתנים ב12.8 בערב').venue).toBe('')
+    expect(extract('היי אנחנו מתחתנים בקרוב ונשמח\nלשמוע פרטים').venue).toBe('')
+  })
 })

@@ -6,6 +6,7 @@ export interface Extracted {
   name: string; phones: string[]; email: string; insta: string; date: string; dateAlt: string; hebrewDate: string; guests: string
   source: Source; city: string; venue: string; pkg: string; notes: string
   review: { field: string; reason: string }[]
+  fallback?: string  // set by the backend when Claude couldn't read it and the simple text rules did: why
 }
 
 const str = { type: 'string' }
@@ -40,8 +41,10 @@ Rules:
 - name: the client's name. Both first names as Hebrew text when both are given, e.g. "דנה ויוסי".
   In an Instagram chat, the client's display name is the large name in the chat header / above
   "View profile" (e.g. "Yuval Magen Yehezkel"): copy it as written, Latin letters included.
+  In WhatsApp with an unsaved number, the name is the "~Name" line under the number, the client's own signature,
+  or the name the photographer greets in her (green) bubbles, e.g. "היי נועה". "היי שני" greets the photographer.
   Never the photographer's name, a chat app label or the @handle (the handle goes in insta, without @).
-- phones: Israeli mobile numbers as digits, e.g. "0541234567".
+- phones: Israeli mobile numbers as digits, e.g. "0541234567". A number cut off with "..." is not a phone: leave it out and list phone in review.
 - date: the wedding date as YYYY-MM-DD, only when a day is known. When the year is missing, use the next
   occurrence after the date the chat itself shows (e.g. "19 NOV 2025" above the messages), else after today (${todayKey}).
   A month followed by a two-digit number is month and year: "בנובמבר 26" = November 2026, not the 26th.

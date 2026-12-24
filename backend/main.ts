@@ -103,6 +103,7 @@ export function api_extract(images: string[], text: string): string {
     return JSON.stringify(cleanLead({
       ...x, hebrewDate: '', guests: x.guests ? String(x.guests) : '',
       review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })),
+      fallback: e instanceof Error ? e.message : String(e),
     }))
   }
 }
