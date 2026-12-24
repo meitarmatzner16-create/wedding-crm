@@ -59,6 +59,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   const [form, setForm] = useState<Form>(emptyForm)
   const [why, setWhy] = useState<Record<string, string>>({})
   // what Claude read, and the images it read, to learn from her fixes and to store the same images
+  const [fallback, setFallback] = useState('') // why Claude didn't read this image
   const [readForm, setReadForm] = useState<Form | null>(null)
   const [imgs, setImgs] = useState<string[]>([])
   const [dupSkip, setDupSkip] = useState(false)
@@ -106,6 +107,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
         ...emptyForm(), name: x.name, phone: x.phones.join(', '), email: x.email, insta: x.insta, source: x.source,
         venue: x.venue, city: x.city, date: x.date, dateAlt: x.dateAlt ?? '', pkg: x.pkg, guests: x.guests, notes: x.notes,
       }
+      setFallback(x.fallback ?? '')
       setForm(f); setImgs(images); setReadForm(hasBackend ? f : null)
       setWhy(Object.fromEntries(x.review.map(r => [r.field, r.reason])))
       setStep(found ? 'review' : 'empty')
@@ -128,7 +130,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
   }
 
   function reset() {
-    setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr(''); setReadForm(null); setImgs([])
+    setFiles([]); setUrls([]); setStep('upload'); setForm(emptyForm()); setWhy({}); setDupSkip(false); setErr(''); setFallback(''); setReadForm(null); setImgs([])
   }
   const finish = () => { if (inline) reset(); else closeCapture() }
 
@@ -235,6 +237,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
       {step === 'empty' && (
         <div className="empty-read" role="status">
           <p><strong>לא הצלחתי למצוא פרטים בתמונה הזו.</strong></p>
+          {fallback && <p className="warn">{fallback}</p>}
           <div className="actions">
             <button className="btn" onClick={reset}>נסי תמונה אחרת</button>
             <button className="btn ghost" onClick={() => setStep('review')}>מלאי ידנית</button>
@@ -251,6 +254,7 @@ export default function ScreenshotCapture({ inline = false, initial = [] as File
             </div>
           )}
           <div className="form-col">
+            {fallback && <p className="warn" role="status">Claude לא קרא את התמונה, אז הפרטים זוהו בקריאת טקסט פשוטה ופחות מדויקת. הסיבה: {fallback}</p>}
             <div className="fields">
               {F('name', 'שם הלקוח/ה')}
               {F('phone', 'טלפון', 'text', 'tel')}

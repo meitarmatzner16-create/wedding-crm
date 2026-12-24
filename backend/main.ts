@@ -103,6 +103,8 @@ export function api_extract(images: string[], text: string): string {
     return JSON.stringify(cleanLead({
       ...x, hebrewDate: '', guests: x.guests ? String(x.guests) : '',
       review: Object.entries(x.why).map(([field, reason]) => ({ field, reason })),
+      // no key is a choice (the free reader), not a failure to report
+      fallback: !props().getProperty('ANTHROPIC_API_KEY') ? undefined : e instanceof Error ? e.message : String(e),
     }))
   }
 }
