@@ -138,6 +138,7 @@ export const TPL_LABEL: Record<string, string> = {
   first: 'תשובה לפנייה חדשה',
   quote: 'הצעת מחיר',
   follow: 'מעקב אחרי פגישה',
+  sign: 'קישור לחוזה',
   contract: 'תזכורת עדינה לחוזה',
   deposit: 'תזכורת למקדמה',
   balance: 'תזכורת ליתרה',
@@ -146,7 +147,7 @@ export const TPL_LABEL: Record<string, string> = {
   deliver: 'מסירת התמונות',
 }
 
-export function fillTemplate(t: string, c: Couple, quoteUrl = '') {
+export function fillTemplate(t: string, c: Couple, s?: Settings) {
   const first = c.names.filter(Boolean)
   return t
     .replaceAll('{שמות}', first.join(' ו') || 'שלום')
@@ -154,21 +155,25 @@ export function fillTemplate(t: string, c: Couple, quoteUrl = '') {
     .replaceAll('{מקום}', c.venue || 'האולם')
     .replaceAll('{חבילה}', c.pkg || '')
     .replaceAll('{מחיר}', c.price ? c.price.toLocaleString('he-IL') : '')
-    .replaceAll('{הצעת מחיר}', quoteUrl)
+    .replaceAll('{הצעת מחיר}', s?.quoteUrl || '')
+    .replaceAll('{קישור לחתימה}', s?.signUrl && c.contract.token ? `${s.signUrl}?t=${c.contract.token}` : '')
     .replaceAll('{גלריה}', c.gallery.url || '')
     .replaceAll('{מקדמה}', c.deposit ? c.deposit.toLocaleString('he-IL') : '')
     .replaceAll('{יתרה}', c.price ? (c.price - (c.depositPaid ? c.deposit || 0 : 0)).toLocaleString('he-IL') : '')
 }
 
-/** The price quote comes before the contract: send it, wait for a yes, then the contract. */
-export function quoteStep(c: Couple): 'send' | 'wait' | 'yes' | null {
+/** The price quote comes before the contract: send it, wait for a yes (moves to "חוזה נשלח"), send the contract link. */
+export function quoteStep(c: Couple): 'send' | 'wait' | 'link' | null {
+  if (c.stage === 'contract' && c.contract.status === 'draft' && c.contract.token) return 'link'
   if (c.stage !== 'meeting' || c.contract.status !== 'none') return null
-  return c.quote?.yesAt ? 'yes' : c.quote?.sentAt ? 'wait' : 'send'
+  return c.quote?.sentAt || c.quote?.yesAt ? 'wait' : 'send'
 }
 
 /** Template that fits where the couple is now. */
 export function suggestedTpl(c: Couple, s: Settings) {
-  if (quoteStep(c) === 'send') return 'quote'
+  const step = quoteStep(c)
+  if (step === 'send') return 'quote'
+  if (step === 'link') return 'sign'
   const r = reminders(c, s).find(x => x.tpl)
   if (r?.tpl) return r.tpl
   if (c.stage === 'lead' || c.stage === 'contact') return 'first'

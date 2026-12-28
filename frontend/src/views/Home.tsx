@@ -88,10 +88,10 @@ function Now({ c, friday }: { c: Couple; friday: boolean }) {
         : c.meetingAt && si(c.stage) <= si('meeting') && <li className={c.meetingAt >= key(today()) ? 'warn-t' : ''}>פגישה {fmtShort(c.meetingAt)}</li>}
       {quote === 'send' && <li>לשלוח הצעת מחיר</li>}
       {quote === 'wait' && <li className="warn-t">הצעת מחיר נשלחה {fmtShort(c.quote!.sentAt)}</li>}
-      {quote === 'yes' && <li className="ok">אמרו כן, לשלוח חוזה</li>}
+      {quote === 'link' && <li className="warn-t">לשלוח קישור לחוזה</li>}
       {c.contract.status === 'signed' && <li>חוזה נחתם {fmtShort(c.contract.signedAt)}</li>}
       {c.contract.status === 'sent' && <li className="warn-t">חוזה נשלח {fmtShort(c.contract.sentAt)}</li>}
-      {c.contract.status === 'draft' && <li>טיוטת חוזה</li>}
+      {c.contract.status === 'draft' && !quote && <li>טיוטת חוזה</li>}
       {d && <li className={'dl ' + d.cls}>{d.text}</li>}
     </ul>
   )

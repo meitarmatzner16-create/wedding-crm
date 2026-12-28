@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
     first: 'היי {שמות}, תודה שפניתם אליי! שמחה לשמוע על החתונה. אשמח לקבוע שיחה קצרה או פגישה כדי להכיר ולספר לכם על החבילות. מתי נוח לכם?',
     quote: 'היי {שמות}, הנה הצעת המחיר שלי: {הצעת מחיר}',
     follow: 'היי {שמות}, היה כיף להיפגש! רציתי לבדוק אם נשארו שאלות לגבי החבילות, ואם תרצו שאשמור לכם את {תאריך}.',
+    sign: 'היי {שמות}, איזה כיף שבחרתם בי! הנה החוזה שלכם, אפשר לקרוא ולחתום ישר מהטלפון: {קישור לחתימה}',
     contract: 'היי {שמות}, רק תזכורת עדינה לגבי החוזה ששלחתי. אם יש משהו שתרצו לשאול או לשנות, אני כאן. ברגע שהוא חתום, {תאריך} שמור לכם.',
     design: 'היי {שמות}, החתונה מתקרבת! הגיע הזמן לשיחת האיפיון שלנו, שבה נעבור על לוח הזמנים, האנשים החשובים והתמונות שחשובות לכם. מתי נוח לכם בשבועיים הקרובים?',
     confess: 'היי {שמות}, נשאר שבוע! בואו נקבע שיחה קצרה לפני החתונה כדי לעבור על הפרטים האחרונים. מה נוח לכם בימים הקרובים?',
@@ -39,6 +40,9 @@ export const DEFAULT_SETTINGS: Settings = {
 בקשות מיוחדות ודברים להימנע מהם
 איש קשר ביום האירוע`,
 }
+
+/** Sample links, so every message can be tried without a server. */
+export const DEMO_SETTINGS: Settings = { ...DEFAULT_SETTINGS, quoteUrl: 'https://example.com/quote.pdf', signUrl: 'https://example.com/sign' }
 
 interface S { n: [string, string]; st: StageId; src: Source; d?: number | null; final?: boolean; first: number; reply?: number
   venue?: string; city?: string; guests?: number; pkg?: string; price?: number; phone?: string; insta?: string; email?: string

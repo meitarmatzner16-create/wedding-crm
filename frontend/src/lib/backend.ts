@@ -21,6 +21,7 @@ export const saveCouple = async (c: Couple, originals: string[] = []) =>
   JSON.parse(await call<string>('api_saveCouple', JSON.stringify(c), originals)) as Couple
 export const removeCouple = (id: string) => call<void>('api_removeCouple', id)
 export const saveSettings = (s: Settings) => call<void>('api_saveSettings', JSON.stringify(s))
+export const saveQuote = (dataUrl: string, name: string) => call<string>('api_saveQuote', dataUrl, name)
 export const extractLead = async (images: string[], text = '') =>
   JSON.parse(await call<string>('api_extract', images, text)) as Extracted
 export const learn = (fixes: Correction[]) => call<void>('api_learn', JSON.stringify(fixes))

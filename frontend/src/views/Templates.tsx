@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { useStore, saveSettings, resetDemo } from '../lib/store'
 import { TPL_LABEL } from '../../../shared/model'
 import { fmt, today, upcomingHolidays } from '../../../shared/dates'
 import { showToast } from '../lib/ui'
 import type { Settings } from '../../../shared/types'
-import { hasBackend } from '../lib/backend'
+import { hasBackend, saveQuote } from '../lib/backend'
 
 const CONNECTIONS = [
   { name: 'Gmail', what: 'פניות חדשות במייל נכנסות לתיבת הלידים' },
@@ -14,6 +15,16 @@ const CONNECTIONS = [
 export default function Templates() {
   const { settings } = useStore()
   const set = (patch: Partial<Settings>) => { saveSettings({ ...settings, ...patch }); showToast('נשמר') }
+  const [uploading, setUploading] = useState(false)
+  async function uploadQuote(f: File) {
+    if (f.type !== 'application/pdf' || f.size > 30 * 1024 * 1024) return showToast('צריך קובץ PDF עד 30MB')
+    setUploading(true)
+    try {
+      const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = () => rej(r.error); r.readAsDataURL(f) })
+      set({ quoteUrl: await saveQuote(data, f.name) })
+    } catch (e) { showToast('הקובץ לא עלה: ' + (e instanceof Error ? e.message : String(e))) }
+    setUploading(false)
+  }
   const hol = upcomingHolidays(today(), 365)
 
   return (
@@ -23,7 +34,7 @@ export default function Templates() {
         <div className="col">
           <section className="panel">
             <h2>הודעות לזוגות</h2>
-            <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה} {גלריה} {הצעת מחיר}'}</p>
+            <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה} {גלריה} {הצעת מחיר} {קישור לחתימה}'}</p>
             <div className="tpls">{Object.entries(TPL_LABEL).map(([k, label]) => (
               <label key={k} className="tpl">{label}
                 <textarea id={'tpl-' + k} rows={6} defaultValue={settings.tpl[k]} onBlur={e => e.target.value !== settings.tpl[k] && set({ tpl: { ...settings.tpl, [k]: e.target.value } })} />
@@ -33,10 +44,13 @@ export default function Templates() {
           <section className="panel">
             <h2>הצעת מחיר</h2>
             <label className="tpl">קישור לקובץ הצעת המחיר (PDF)
-              <input id="s-quoteurl" type="url" dir="ltr" placeholder="https://drive.google.com/file/d/…" defaultValue={settings.quoteUrl ?? ''}
+              <input id="s-quoteurl" key={settings.quoteUrl} type="url" dir="ltr" placeholder="https://drive.google.com/file/d/…" defaultValue={settings.quoteUrl ?? ''}
                 onBlur={e => { const v = e.target.value.trim(); if (v !== (settings.quoteUrl ?? '')) set({ quoteUrl: v }) }} />
             </label>
-            <p className="hint">מעלים את הקובץ לדרייב, לוחצים "שיתוף", בוחרים "כל מי שיש לו את הקישור" ומדביקים כאן. הקישור נכנס להודעה "הצעת מחיר" במקום {'{הצעת מחיר}'}.</p>
+            {hasBackend && <label className="btn ghost file">{uploading ? 'מעלה…' : 'העלאת PDF'}
+              <input type="file" accept="application/pdf" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadQuote(f) }} />
+            </label>}
+            <p className="hint">הקובץ נשמר בדרייב, וכל מי שיש לו את הקישור יכול לפתוח אותו. אפשר גם להדביק קישור קיים. הקישור נכנס להודעה "הצעת מחיר" במקום {'{הצעת מחיר}'}.</p>
           </section>
           <section className="panel">
             <h2>תבנית חוזה</h2>

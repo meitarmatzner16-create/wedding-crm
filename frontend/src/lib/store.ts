@@ -4,7 +4,7 @@
 // The rest of the app only uses useStore(), saveCouple(), removeCouple() and saveSettings().
 import { useSyncExternalStore } from 'react'
 import type { Couple, Settings } from '../../../shared/types'
-import { DEFAULT_SETTINGS, sampleCouples } from '../../../shared/seed'
+import { DEFAULT_SETTINGS, DEMO_SETTINGS, sampleCouples } from '../../../shared/seed'
 import * as api from './backend'
 import { showToast } from './ui'
 
@@ -16,10 +16,10 @@ function loadLocal(): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as State
-      return { couples: s.couples, settings: { ...DEFAULT_SETTINGS, ...s.settings, tpl: { ...DEFAULT_SETTINGS.tpl, ...s.settings?.tpl } }, loaded: true }
+      return { couples: s.couples, settings: { ...DEMO_SETTINGS, ...s.settings, tpl: { ...DEFAULT_SETTINGS.tpl, ...s.settings?.tpl } }, loaded: true }
     }
   } catch { /* storage unavailable: run in memory */ }
-  return { couples: sampleCouples(), settings: DEFAULT_SETTINGS, loaded: true }
+  return { couples: sampleCouples(), settings: DEMO_SETTINGS, loaded: true }
 }
 
 let state: State = api.hasBackend ? { couples: [], settings: DEFAULT_SETTINGS, loaded: false } : loadLocal()
@@ -94,4 +94,4 @@ export function saveSettings(s: Settings) {
   commit({ ...state, settings: s })
   if (api.hasBackend) api.saveSettings(s).catch(failed)
 }
-export function resetDemo() { undoStack = state; commit({ couples: sampleCouples(), settings: DEFAULT_SETTINGS, loaded: true }) }
+export function resetDemo() { undoStack = state; commit({ couples: sampleCouples(), settings: DEMO_SETTINGS, loaded: true }) }

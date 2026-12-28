@@ -15,6 +15,15 @@ import { extract } from '../shared/extract'
 const IMAGES_FOLDER = 'צילומי פניות'
 const CALENDAR = 'CRM'
 
+/** The price quote PDF: saved next to the sheet and opened to anyone with the link, so couples can read it. */
+export function api_saveQuote(dataUrl: string, name: string) {
+  const m = dataUrl.match(/^data:application\/pdf;base64,(.+)$/)
+  if (!m) throw new Error('צריך קובץ PDF')
+  const file = folderNextToSheet('הצעות מחיר').createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), 'application/pdf', name))
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW)
+  return file.getUrl()
+}
+
 // ---- Images go to Drive, next to the sheet ---------------------------------
 
 /** data: URL -> Drive file; returns a link the app can show as an image. */

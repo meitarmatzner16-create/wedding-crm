@@ -115,8 +115,8 @@ function SummaryBox({ c, kind }: { c: Couple; kind: 'sales' | 'design' }) {
 
 function Messages({ c, initial }: { c: Couple; initial: string | null }) {
   const { settings } = useStore()
-  const [tpl, setTpl] = useState(initial || suggestedTpl(c, settings))
-  const [text, setText] = useState(() => fillTemplate(settings.tpl[tpl] ?? '', c, settings.quoteUrl))
+  const [tpl, setTpl] = useState(initial && (initial !== 'sign' || c.contract.token) ? initial : suggestedTpl(c, settings))
+  const [text, setText] = useState(() => fillTemplate(settings.tpl[tpl] ?? '', c, settings))
   const [phone, setPhone] = useState(c.phones[0]?.n ?? '')
   const [asked, setAsked] = useState<null | 'wa' | 'mail'>(null)
   const pills = useRef<HTMLDivElement>(null)
@@ -125,19 +125,28 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
     const box = pills.current!, on = box.querySelector('.on')
     if (on) box.scrollLeft += on.getBoundingClientRect().right - box.getBoundingClientRect().right
   }, [])
-  const pick = (t: string) => { setTpl(t); setText(fillTemplate(settings.tpl[t] ?? '', c, settings.quoteUrl)) }
+  const pick = (t: string) => { setTpl(t); setText(fillTemplate(settings.tpl[t] ?? '', c, settings)) }
+  // the couple signs what the link shows, so it never goes out without a price and a date
+  const missing = tpl === 'sign' && !c.contract.text ? [!c.price && 'מחיר', !(c.date && c.dateFinal) && 'תאריך חתונה סופי'].filter(Boolean).join(' ו') : ''
+  const blocked = !!missing || (tpl === 'sign' && !settings.signUrl) || (tpl === 'quote' && !settings.quoteUrl)
+  const opened = (ch: 'wa' | 'mail') => {
+    if (tpl === 'sign' && !c.contract.text) saveCouple({ ...structuredClone(c), contract: { ...c.contract, text: fillTemplate(settings.contractTpl, c) } })
+    setAsked(ch)
+  }
   const mail = `mailto:${c.email}?subject=${encodeURIComponent('צילום החתונה')}&body=${encodeURIComponent(text)}`
 
   return (
     <div className="msgs">
       <div className="tpl-pick scroll" ref={pills}>
-        {Object.keys(TPL_LABEL).map(t => (
+        {Object.keys(TPL_LABEL).filter(t => t !== 'sign' || c.contract.token).map(t => (
           <button key={t} className={'pill' + (t === tpl ? ' on' : '')} onClick={() => pick(t)} aria-pressed={t === tpl}>{TPL_LABEL[t]}</button>
         ))}
       </div>
       <label className="sr" htmlFor="msg-text">טיוטת ההודעה</label>
       <textarea id="msg-text" rows={6} value={text} onChange={e => setText(e.target.value)} />
       {tpl === 'quote' && !settings.quoteUrl && <p className="warn">חסר הקישור להצעת המחיר. מדביקים אותו פעם אחת ב<a href="#templates">מסך התבניות</a>, והוא נכנס להודעה לבד.</p>}
+      {tpl === 'sign' && !settings.signUrl && <p className="warn">חסרה הכתובת של דף החתימה. מדביקים אותה פעם אחת ב<a href="#templates">מסך התבניות</a>.</p>}
+      {missing && <p className="warn">לפני ששולחים את החוזה צריך למלא {missing} בחלק של הפרטים.</p>}
       {tpl === 'deliver' && !c.gallery.url && <p className="warn">חסר קישור לגלריה. אפשר להוסיף אותו למטה בחלק של המסירה.</p>}
       <div className="actions">
         {c.phones.length > 1 && (
@@ -145,10 +154,10 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
             {c.phones.map(p => <option key={p.n} value={p.n}>{p.who ? `${p.who} · ` : ''}{p.n}</option>)}
           </select>
         )}
-        {phone
-          ? <a className="btn wa" href={waLink(phone, text)} target="_blank" rel="noreferrer" onClick={() => setAsked('wa')}>פתח בוואטסאפ</a>
+        {blocked ? null : phone
+          ? <a className="btn wa" href={waLink(phone, text)} target="_blank" rel="noreferrer" onClick={() => opened('wa')}>פתח בוואטסאפ</a>
           : <span className="muted">אין מספר טלפון</span>}
-        {c.email && <a className="btn ghost" href={mail} onClick={() => setAsked('mail')}>שלח במייל</a>}
+        {c.email && !blocked && <a className="btn ghost" href={mail} onClick={() => opened('mail')}>שלח במייל</a>}
       </div>
       {c.email && <p className="hint">מייל: {c.email}</p>}
       {asked && (
@@ -170,7 +179,7 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
   )
 }
 
-function Contract({ c }: { c: Couple }) {
+function Contract({ c, onYes }: { c: Couple; onYes: () => void }) {
   const { settings } = useStore()
   const k = c.contract
   const set = (patch: Partial<Couple['contract']>) => saveCouple({ ...structuredClone(c), contract: { ...k, ...patch } }, { undoable: true })
@@ -193,9 +202,9 @@ function Contract({ c }: { c: Couple }) {
         {k.sentAt && <> נשלח {fmt(k.sentAt)}</>}{k.signedAt && <> · נחתם {fmt(k.signedAt)}</>}</p>
       {k.review && <p className="warn">תאריך החתונה השתנה אחרי החתימה. כדאי לבדוק אם צריך תיקון לחוזה. <button className="link" onClick={() => set({ review: false })}>נבדק</button></p>}
       {k.text && k.status !== 'signed' && <textarea id="contract-text" rows={8} defaultValue={k.text} onBlur={e => set({ text: e.target.value })} aria-label="נוסח החוזה" />}
-      {waiting && <p className="hint">קודם שולחים הצעת מחיר. כשהזוג אומרים כן, אפשר להכין את החוזה.</p>}
+      {waiting && <p className="hint">קודם שולחים הצעת מחיר. כשהזוג אומרים כן, הם עוברים ל"חוזה נשלח" והקישור לחוזה מוכן לשליחה.</p>}
       <div className="actions">
-        {waiting && <button className="btn ghost" onClick={() => quoteYes(c)}>הזוג אמרו כן</button>}
+        {waiting && <button className="btn ghost" onClick={onYes}>הזוג אמרו כן</button>}
         {k.status === 'none' && !waiting && <button className="btn" onClick={() => set({ status: 'draft', text: fillTemplate(settings.contractTpl, c) })}>צור חוזה מהתבנית</button>}
         {k.text && k.status !== 'signed' && <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(k.text!).then(() => showToast('החוזה הועתק'), () => showToast('ההעתקה נחסמה'))}>העתק</button>}
         {k.status === 'draft' && <button className="btn" onClick={() => { saveCouple({ ...structuredClone(c), contract: { ...k, status: 'sent', sentAt: key(today()) } }); if (isSales(c.stage)) moveStage({ ...c, contract: { ...k, status: 'sent', sentAt: key(today()) } }, 'contract') }}>סמן שנשלח</button>}
@@ -230,6 +239,7 @@ export default function CoupleCard({ id }: { id: string }) {
   }, [focus])
 
   const go = (sec: string) => box.current?.querySelector('#sec-' + sec)?.scrollIntoView({ block: 'start' })
+  const open = (f: string) => { setFocus(f); go(f.split(':')[0]) }
 
   if (!c) return null
   const rems = reminders(c, settings)
@@ -271,7 +281,7 @@ export default function CoupleCard({ id }: { id: string }) {
             <option value="lost">{EXIT_LABEL.lost}</option>
             <option value="cancelled">{EXIT_LABEL.cancelled}</option>
           </select>
-          {!out && <NextStep c={c} cls="btn" go={f => { setFocus(f); go(f.split(':')[0]) }} />}
+          {!out && <NextStep c={c} cls="btn" go={open} />}
           {!out && (isSales(c.stage)
             ? <button className="btn ghost" onClick={() => setExit('lost')}>לא נסגר</button>
             : c.stage !== 'delivered' && <button className="btn ghost" onClick={() => setExit('cancelled')}>ביטול חתונה</button>)}
@@ -310,8 +320,8 @@ export default function CoupleCard({ id }: { id: string }) {
             <h2>הצעת מחיר</h2>
             <ol className="qsteps">
               <li className={quote === 'send' ? 'now' : 'done'}>{c.quote?.sentAt ? `נשלחה ${fmt(c.quote.sentAt)}` : 'שולחים הצעת מחיר'}</li>
-              <li className={quote === 'wait' ? 'now' : quote === 'yes' ? 'done' : ''}>{quote === 'yes' ? `הזוג אמרו כן ${fmt(c.quote!.yesAt!)}` : 'מחכים לתשובה מהזוג'}</li>
-              <li className={quote === 'yes' ? 'now' : ''}>שולחים חוזה</li>
+              <li className={quote === 'wait' ? 'now' : quote === 'link' ? 'done' : ''}>{quote === 'link' ? `הזוג אמרו כן ${fmt(c.quote?.yesAt)}` : 'מחכים לתשובה מהזוג'}</li>
+              <li className={quote === 'link' ? 'now' : ''}>שולחים קישור לחוזה</li>
             </ol>
           </section>
         )}
@@ -331,7 +341,7 @@ export default function CoupleCard({ id }: { id: string }) {
 
         <section className="sec" id="sec-msg">
           <h2>הודעה לזוג</h2>
-          <Messages key={c.id + (focus ?? '')} c={c} initial={focus?.startsWith('msg:') ? focus.slice(4) : null} />
+          <Messages key={c.id + (focus ?? '') + (c.contract.token ?? '')} c={c} initial={focus?.startsWith('msg:') ? focus.slice(4) : null} />
         </section>
 
         {tl.length > 0 && (
@@ -400,7 +410,7 @@ export default function CoupleCard({ id }: { id: string }) {
 
         <section className="sec" id="sec-contract">
           <h2>חוזה</h2>
-          <Contract c={c} />
+          <Contract c={c} onYes={() => { quoteYes(c); open('msg:sign') }} />
         </section>
 
         {i >= si('wedding') && (

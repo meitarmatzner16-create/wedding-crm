@@ -41,10 +41,13 @@ export function moveStage(c: Couple, s: StageId, extra: Partial<Couple> = {}) {
   showToast(`${coupleName(n)} עברו ל"${stageLabel(s)}"`, true)
 }
 
-/** The couple said yes to the price quote: the contract is next. */
+/** The couple said yes to the price quote: they move to "חוזה נשלח", with a personal signing link ready to send. */
 export function quoteYes(c: Couple) {
-  saveCouple({ ...clone(c), quote: { ...c.quote, yesAt: key(today()) }, lastReplyAt: key(today()) }, { undoable: true })
-  showToast(`${coupleName(c)} אמרו כן. אפשר לשלוח חוזה`, true)
+  moveStage(c, 'contract', {
+    quote: { ...c.quote, yesAt: key(today()) },
+    lastReplyAt: key(today()),
+    contract: { ...c.contract, status: 'draft', token: c.contract.token || crypto.randomUUID() },
+  })
 }
 
 /** Wedding date changed: date-based reminders are recalculated from scratch. */
@@ -69,6 +72,7 @@ export function logMessage(c: Couple, tpl: string, text: string, ch: 'wa' | 'mai
     const t = tpl === 'follow' && n.rem.follow?.done ? 'follow2' : tpl
     if (['follow', 'follow2', 'contract', 'deposit', 'balance', 'design', 'confess', 'deliver'].includes(t)) n.rem = { ...n.rem, [t]: { done: key(today()) } }
     if (tpl === 'quote') n.quote = { ...n.quote, sentAt: key(today()) }
+    if (tpl === 'sign' && n.contract.status === 'draft') n.contract = { ...n.contract, status: 'sent', sentAt: key(today()) }
     if (n.stage === 'lead') { n.stage = 'contact'; n.hist = [...n.hist, { s: 'contact', at: now }] }
   }
   saveCouple(n, { undoable: true })
