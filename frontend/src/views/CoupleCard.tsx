@@ -270,7 +270,7 @@ export default function CoupleCard({ id }: { id: string }) {
             ? <button className="btn ghost" onClick={() => setExit('lost')}>לא נסגר</button>
             : c.stage !== 'delivered' && <button className="btn ghost" onClick={() => setExit('cancelled')}>ביטול חתונה</button>)}
         </div>
-        <ol className="steps" aria-label="התקדמות בצנרת">
+        <ol className="steps" aria-label="התקדמות בסטטוסים">
           {STAGES.map((s, k) => <li key={s.id} className={k < i ? 'done' : k === i ? 'now' : ''} title={s.label}><span>{s.label}</span></li>)}
         </ol>
         {c.shot && (

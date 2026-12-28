@@ -79,7 +79,7 @@ export default function Pipeline() {
         })}
       </div>
       <button className="link more" onClick={() => setShowOut(v => !v)} aria-expanded={showOut}>
-        {showOut ? 'הסתר' : 'הצג'} זוגות שיצאו מהצנרת ({out.length}: {lostN} לא נסגרו, {out.length - lostN} בוטלו)
+        {showOut ? 'הסתר' : 'הצג'} זוגות שיצאו מהתהליך ({out.length}: {lostN} לא נסגרו, {out.length - lostN} בוטלו)
       </button>
       {showOut && (
         <ul className="list out">

@@ -146,8 +146,8 @@ export default function Home() {
           <h1>{urgent.length ? `${urgent.length} דברים מחכים לך` : 'הכול מטופל להיום'}</h1>
           <p className="meta">יום {DAYS[t.getDay()]}, {fmt(t)}</p>
           <div className="hero-act">
-            <button className="btn light" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
-            <a className="btn ghost-light" href="#templates">תבניות הודעות</a>
+            <button className="btn" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
+            <a className="btn ghost" href="#templates">תבניות הודעות</a>
           </div>
         </div>
         <img className="hero-img" src={shaniHero} alt="" />
