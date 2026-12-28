@@ -12,7 +12,7 @@ import shaniFace from './assets/shani-face.jpg'
 
 const VIEWS = [
   { id: 'home', label: 'בית' },
-  { id: 'pipeline', label: 'צנרת' },
+  { id: 'pipeline', label: 'סטטוסים' },
   { id: 'templates', label: 'תבניות' },
 ] as const
 type View = (typeof VIEWS)[number]['id']
@@ -65,7 +65,7 @@ export default function App() {
   const pick = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const f = () => { setView(fromHash()); openCouple(null) }
+    const f = () => { setView(fromHash()); openCouple(null); scrollTo(0, 0) }
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])

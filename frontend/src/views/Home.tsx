@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore, replaceCouples } from '../lib/store'
 import {
-  addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, sameCouple, si, SOURCES, stageLabel, type Reminder,
+  addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, quoteStep, sameCouple, si, SOURCES, stageLabel, type Reminder,
 } from '../../../shared/model'
 import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../../../shared/dates'
 import { markDone, snooze } from '../lib/actions'
@@ -20,32 +20,32 @@ const TAG: Record<string, string> = {
   edit: 'בדיקת עריכה', deliver: 'מסירת תמונות', lead: 'פנייה חדשה',
 }
 
-function ActionCard({ card }: { card: Card }) {
+function ActionRow({ card }: { card: Card }) {
   if (card.kind === 'lead') {
     const c = card.c
     return (
-      <article className={'acard t-lead' + (hoursSince(c.firstAt) > 24 ? ' late' : '')}>
-        <span className="tag">{TAG.lead} · מחכים {fmtWait(c.firstAt)}</span>
-        <button className="acard-txt" onClick={() => openCouple(c.id)}>
-          <strong>{coupleName(c)}</strong> פנו ב{SOURCES[c.source]} ועוד לא קיבלו תשובה.
+      <li className={'task' + (hoursSince(c.firstAt) > 24 ? ' late' : '')}>
+        <span className="when">מחכים {fmtWait(c.firstAt)}</span>
+        <button className="task-txt" onClick={() => openCouple(c.id)}>
+          <strong>{coupleName(c)}</strong><span>{TAG.lead} מ{SOURCES[c.source]}, עוד לא קיבלו תשובה</span>
         </button>
-        <div className="row-act"><button className="btn sm" onClick={() => openCouple(c.id, 'msg:first')}>לענות</button></div>
-      </article>
+        <div className="row-act"><button className="btn sm soft" onClick={() => openCouple(c.id, 'msg:first')}>לענות</button></div>
+      </li>
     )
   }
   const { r, n } = card
   return (
-    <article className={`acard t-${r.type}` + (n < 0 ? ' late' : '')}>
-      <span className="tag">{TAG[r.type]} · {n < 0 ? `באיחור של ${-n === 1 ? 'יום' : -n + ' ימים'}` : relDays(r.due)}</span>
-      <button className="acard-txt" onClick={() => openCouple(r.c.id, r.tpl ? 'msg:' + r.tpl : null)}>
-        <strong>{coupleName(r.c)}</strong>: {r.label} ({fmtShort(r.due)})
+    <li className={'task' + (n < 0 ? ' late' : '')}>
+      <span className="when">{n < 0 ? `באיחור ${-n === 1 ? 'יום' : -n + ' ימים'}` : relDays(r.due)}</span>
+      <button className="task-txt" onClick={() => openCouple(r.c.id, r.tpl ? 'msg:' + r.tpl : null)}>
+        <strong>{coupleName(r.c)}</strong><span>{TAG[r.type]}: {r.label} ({fmtShort(r.due)})</span>
       </button>
       <div className="row-act">
-        {r.tpl && <button className="btn sm" onClick={() => openCouple(r.c.id, 'msg:' + r.tpl)}>טיוטה</button>}
+        {r.tpl && <button className="btn sm soft" onClick={() => openCouple(r.c.id, 'msg:' + r.tpl)}>טיוטה</button>}
         <button className="btn sm ghost" onClick={() => markDone(r.c, r.type)}>בוצע</button>
         <button className="btn sm ghost" onClick={() => snooze(r.c, r.type)}>מחר</button>
       </div>
-    </article>
+    </li>
   )
 }
 
@@ -65,11 +65,9 @@ const STATUS_CLS: Partial<Record<StageId, string>> = {
   lead: 's-new', contact: 's-new', meeting: 's-wait', contract: 's-wait', closed: 's-ok', design: 's-ok', confess: 's-ok',
   wedding: 's-ok', editing: 's-edit', delivered: 's-done', lost: 's-out', cancelled: 's-out',
 }
-const CONTRACT = { none: '—', draft: 'טיוטה', sent: 'נשלח', signed: 'נחתם' } as const
-
 function delivery(c: Couple, friday: boolean) {
   if (c.stage === 'delivered') return { text: 'נמסר' + (c.gallery.at ? ' ' + fmtShort(c.gallery.at) : ''), cls: 'done' }
-  if (si(c.stage) < si('closed')) return { text: '—', cls: 'muted' }
+  if (si(c.stage) < si('closed')) return null
   if (!c.date || !c.dateFinal) return { text: 'אין תאריך', cls: 'muted' }
   const w = parse(c.date)!
   if (daysFrom(w) > 0) return { text: 'יחל אחרי החתונה', cls: 'muted' }
@@ -77,6 +75,26 @@ function delivery(c: Couple, friday: boolean) {
   return left < 0
     ? { text: `באיחור של ${-left} ימי עבודה`, cls: 'hot' }
     : { text: `נותרו ${left} ימי עבודה`, cls: left <= 5 ? 'warn' : '' }
+}
+
+/** What there is to know now: sales meeting, contract and delivery, only those that apply. */
+function Now({ c, friday }: { c: Couple; friday: boolean }) {
+  const d = delivery(c, friday)
+  const quote = quoteStep(c)
+  return (
+    <ul className="now">
+      {c.sums.sales
+        ? <li>יש סיכום פגישה</li>
+        : c.meetingAt && si(c.stage) <= si('meeting') && <li className={c.meetingAt >= key(today()) ? 'warn-t' : ''}>פגישה {fmtShort(c.meetingAt)}</li>}
+      {quote === 'send' && <li>לשלוח הצעת מחיר</li>}
+      {quote === 'wait' && <li className="warn-t">הצעת מחיר נשלחה {fmtShort(c.quote!.sentAt)}</li>}
+      {quote === 'link' && <li className="warn-t">לשלוח קישור לחוזה</li>}
+      {c.contract.status === 'signed' && <li>חוזה נחתם {fmtShort(c.contract.signedAt)}</li>}
+      {c.contract.status === 'sent' && <li className="warn-t">חוזה נשלח {fmtShort(c.contract.sentAt)}</li>}
+      {c.contract.status === 'draft' && !quote && <li>טיוטת חוזה</li>}
+      {d && <li className={'dl ' + d.cls}>{d.text}</li>}
+    </ul>
+  )
 }
 
 export default function Home() {
@@ -95,7 +113,7 @@ export default function Home() {
     ...waiting.map(c => ({ kind: 'lead' as const, c })),
   ]
   const week = rems.filter(r => daysFrom(r.due) > 0 && daysFrom(r.due) <= 7).map(r => ({ kind: 'rem' as const, r, n: daysFrom(r.due) }))
-  const cards = showAll ? [...urgent, ...week] : urgent.slice(0, 4)
+  const cards = showAll ? [...urgent, ...week] : urgent.slice(0, 6)
   const hidden = urgent.length + week.length - cards.length
 
   // Monthly summary
@@ -105,7 +123,7 @@ export default function Home() {
   const monthName = t.toLocaleDateString('he-IL', { month: 'long' })
   const nextWeds = couples
     .filter(c => c.date && c.dateFinal && si(c.stage) >= si('closed') && daysFrom(parse(c.date)!) >= 0)
-    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
 
   // Merge suggestions between open leads
   const leads = couples.filter(c => c.stage === 'lead' || c.stage === 'contact')
@@ -127,30 +145,16 @@ export default function Home() {
 
   return (
     <div className="wrap">
-      <section className="hero slim photo">
+      <section className="hero photo">
         <div>
           <h1>{urgent.length ? `${urgent.length} דברים מחכים לך` : 'הכול מטופל להיום'}</h1>
           <p className="meta">יום {DAYS[t.getDay()]}, {fmt(t)}</p>
-        </div>
-        <div className="hero-act">
-          <button className="btn light" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
-          <a className="btn ghost-light" href="#templates">תבניות הודעות</a>
+          <div className="hero-act">
+            <button className="btn" onClick={() => openCapture()}>קליטת פנייה חדשה (תמונה)</button>
+            <a className="btn ghost" href="#templates">תבניות הודעות</a>
+          </div>
         </div>
         <img className="hero-img" src={shaniHero} alt="" />
-      </section>
-
-      <section className="month" aria-label="סיכום חודשי">
-        <p>
-          <strong>סקירה חודשית ({monthName}):</strong>{' '}
-          {monthWeds.length ? `יש החודש ${monthWeds.length === 1 ? 'חתונה אחת' : monthWeds.length + ' חתונות'}` : 'אין חתונות החודש'}
-          {!monthWeds.length && nextWeds.length > 0 && '. הקרובות:'}
-        </p>
-        <ul>
-          {(monthWeds.length ? monthWeds : nextWeds).map(c => (
-            <li key={c.id}><button className="chip-btn" onClick={() => openCouple(c.id)}>{fmtShort(c.date)} {coupleName(c)}</button></li>
-          ))}
-        </ul>
-        {shotsToday > 0 && <span className="muted">נקלטו היום מתמונה: {shotsToday}</span>}
       </section>
 
       {pairs.map(p => (
@@ -163,17 +167,49 @@ export default function Home() {
         </div>
       ))}
 
-      <section aria-labelledby="rem-t">
-        <div className="sec-head">
-          <h2 id="rem-t">תזכורות ופעולות <span className="count">{urgent.length}</span></h2>
-          {(hidden > 0 || showAll) && <button className="link" onClick={() => setShowAll(v => !v)}>{showAll ? 'הצג פחות' : `הצג הכול (${urgent.length + week.length}), כולל השבוע הקרוב`}</button>}
-        </div>
-        {cards.length
-          ? <div className="acards">{cards.map(c => <ActionCard key={c.kind === 'rem' ? c.r.c.id + c.r.type : c.c.id} card={c} />)}</div>
-          : <p className="empty panel">אין תזכורות להיום.</p>}
-      </section>
+      <div className="home-top">
+        <section aria-labelledby="rem-t">
+          <div className="sec-head">
+            <h2 id="rem-t">תזכורות ופעולות</h2>
+            {(hidden > 0 || showAll) && <button className="link" onClick={() => setShowAll(v => !v)}>{showAll ? 'הצג פחות' : `הצג הכול (${urgent.length + week.length}), כולל השבוע הקרוב`}</button>}
+          </div>
+          {cards.length
+            ? <ul className="tasks">{cards.map(c => <ActionRow key={c.kind === 'rem' ? c.r.c.id + c.r.type : c.c.id} card={c} />)}</ul>
+            : <p className="empty panel">אין תזכורות להיום.</p>}
+        </section>
 
-      <section className="panel filters" aria-label="סינון">
+        <aside aria-labelledby="next-t">
+          <div className="sec-head"><h2 id="next-t">החתונות הקרובות</h2></div>
+          {nextWeds.length ? (
+            <ul className="wed">
+              {nextWeds.map(c => {
+                const w = parse(c.date)!, n = daysFrom(w)
+                return (
+                  <li key={c.id}><button onClick={() => openCouple(c.id)}>
+                    <span className="wed-date"><b>{w.getDate()}</b>{w.toLocaleDateString('he-IL', { month: 'short' })}</span>
+                    <span className="wed-txt"><strong>{coupleName(c)}</strong><small>{c.venue || c.city || 'מקום לא ידוע'}</small></span>
+                    <span className="wed-in">{n === 0 ? 'היום' : n === 1 ? 'מחר' : `עוד ${n} ימים`}</span>
+                  </button></li>
+                )
+              })}
+            </ul>
+          ) : <p className="empty">אין חתונות סגורות ביומן.</p>}
+          <p className="month">
+            {monthWeds.length ? `ב${monthName}: ${monthWeds.length === 1 ? 'חתונה אחת' : monthWeds.length + ' חתונות'}. ` : `אין חתונות ב${monthName}. `}
+            {monthWeds.map(c => <button key={c.id} className="link" onClick={() => openCouple(c.id)}>{coupleName(c)} ({fmtShort(c.date)})</button>)}
+            {shotsToday > 0 && <span> נקלטו היום מתמונה: {shotsToday}</span>}
+          </p>
+        </aside>
+      </div>
+
+      <div className="sec-head">
+        <h2>הזוגות <span className="muted">(מציג {rows.length} מתוך {couples.length})</span></h2>
+        <label className="search">
+          <span className="sr">חיפוש</span>
+          <input id="search" type="search" placeholder="חיפוש לפי שם זוג, אולם או טלפון…" value={q} onChange={e => setQ(e.target.value)} />
+        </label>
+      </div>
+      <section className="filters" aria-label="סינון">
         <div className="chips scroll" role="tablist">
           {GROUPS.map(x => (
             <button key={x.id} role="tab" aria-selected={group === x.id} className={'pill' + (group === x.id ? ' on' : '')} onClick={() => setGroup(x.id)}>
@@ -181,36 +217,26 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <label className="search">
-          <span className="sr">חיפוש</span>
-          <input id="search" type="search" placeholder="חיפוש לפי שם זוג, אולם או טלפון…" value={q} onChange={e => setQ(e.target.value)} />
-        </label>
       </section>
 
       <section className="panel table-panel">
-        <div className="sec-head">
-          <h2>טבלת זוגות וחתונות <span className="muted">(מציג {rows.length} מתוך {couples.length})</span></h2>
-        </div>
         {rows.length ? (
           <div className="scroll">
-            <table className="ctable stack">
+            <table className="ctable">
               <thead>
-                <tr><th>שם הזוג</th><th>תאריך החתונה</th><th>מקום</th><th>ערוץ פנייה</th><th>סטטוס</th><th>שיחת מכירה</th><th>חוזה</th><th>מסירת תמונות</th></tr>
+                <tr><th>שם הזוג</th><th>תאריך החתונה</th><th>מקום</th><th>ערוץ פנייה</th><th>סטטוס</th><th>מה קורה עכשיו</th></tr>
               </thead>
               <tbody>
                 {rows.map(c => {
-                  const d = delivery(c, settings.friday)
                   const w = parse(c.date)
                   return (
                     <tr key={c.id} onClick={() => openCouple(c.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && openCouple(c.id)}>
-                      <td data-l="שם הזוג"><strong>{coupleName(c)}</strong>{missingDate(c) && c.stage !== 'lead' && <small className="hot"> · חסר תאריך</small>}</td>
-                      <td data-l="תאריך החתונה">{w && c.dateFinal ? fmt(w) : c.dateAlt || '—'}</td>
-                      <td data-l="מקום">{[c.venue, c.city].filter(Boolean).join(', ') || '—'}</td>
-                      <td data-l="ערוץ פנייה"><span className={'chip ch-' + c.source}>{SOURCES[c.source]}</span></td>
-                      <td data-l="סטטוס"><span className={'status ' + (STATUS_CLS[c.stage] ?? '')}>{stageLabel(c.stage)}</span></td>
-                      <td data-l="שיחת מכירה">{c.sums.sales ? <span className="ok">סיכום קיים</span> : c.meetingAt && si(c.stage) <= si('meeting') ? <span className={c.meetingAt >= key(today()) ? 'warn-t' : ''}>פגישה {fmtShort(c.meetingAt)}</span> : <span className="muted">—</span>}</td>
-                      <td data-l="חוזה">{c.contract.status === 'signed' ? <span className="ok">נחתם {fmtShort(c.contract.signedAt)}</span> : c.contract.status === 'sent' ? <span className="warn-t">נשלח {fmtShort(c.contract.sentAt)}</span> : CONTRACT[c.contract.status]}</td>
-                      <td data-l="מסירת תמונות"><span className={'dl ' + d.cls}>{d.text}</span></td>
+                      <td className="c-name"><strong>{coupleName(c)}</strong>{missingDate(c) && c.stage !== 'lead' && <small className="hot"> · חסר תאריך</small>}</td>
+                      <td className="c-date">{w && c.dateFinal ? fmt(w) : c.dateAlt || <span className="muted">אין תאריך</span>}</td>
+                      <td className="c-place">{[c.venue, c.city].filter(Boolean).join(', ') || <span className="muted">לא ידוע</span>}</td>
+                      <td className="c-src">{SOURCES[c.source]}</td>
+                      <td className="c-status"><span className={'status ' + (STATUS_CLS[c.stage] ?? '')}>{stageLabel(c.stage)}{si(c.stage) >= 0 && <i aria-hidden="true"><b style={{ width: (si(c.stage) + 1) * 10 + '%' }} /></i>}</span></td>
+                      <td className="c-now"><Now c={c} friday={settings.friday} /></td>
                     </tr>
                   )
                 })}
@@ -219,7 +245,7 @@ export default function Home() {
           </div>
         ) : <p className="empty">אין זוגות שמתאימים לסינון.</p>}
       </section>
-      {!hasBackend && <p className="sample">{import.meta.env.MODE === 'pages' ? 'גרסת הדגמה על נתוני דוגמה. הנתונים נשמרים רק בדפדפן הזה, שום חשבון לא מחובר.' : 'נתוני דוגמה (מצב פיתוח). שום חשבון לא מחובר.'}</p>}
+      {!hasBackend && <p className="sample">גרסת הדגמה על נתוני דוגמה. הנתונים נשמרים רק בדפדפן הזה, שום חשבון לא מחובר.</p>}
     </div>
   )
 }
