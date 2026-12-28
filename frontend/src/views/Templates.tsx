@@ -23,12 +23,20 @@ export default function Templates() {
         <div className="col">
           <section className="panel">
             <h2>הודעות לזוגות</h2>
-            <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה} {גלריה}'}</p>
+            <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה} {גלריה} {הצעת מחיר}'}</p>
             <div className="tpls">{Object.entries(TPL_LABEL).map(([k, label]) => (
               <label key={k} className="tpl">{label}
                 <textarea id={'tpl-' + k} rows={6} defaultValue={settings.tpl[k]} onBlur={e => e.target.value !== settings.tpl[k] && set({ tpl: { ...settings.tpl, [k]: e.target.value } })} />
               </label>
             ))}</div>
+          </section>
+          <section className="panel">
+            <h2>הצעת מחיר</h2>
+            <label className="tpl">קישור לקובץ הצעת המחיר (PDF)
+              <input id="s-quoteurl" type="url" dir="ltr" placeholder="https://drive.google.com/file/d/…" defaultValue={settings.quoteUrl ?? ''}
+                onBlur={e => { const v = e.target.value.trim(); if (v !== (settings.quoteUrl ?? '')) set({ quoteUrl: v }) }} />
+            </label>
+            <p className="hint">מעלים את הקובץ לדרייב, לוחצים "שיתוף", בוחרים "כל מי שיש לו את הקישור" ומדביקים כאן. הקישור נכנס להודעה "הצעת מחיר" במקום {'{הצעת מחיר}'}.</p>
           </section>
           <section className="panel">
             <h2>תבנית חוזה</h2>

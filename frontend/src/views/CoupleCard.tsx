@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, saveCouple, removeCouple } from '../lib/store'
 import {
-  coupleName, fillTemplate, isSales, reminders, si, SOURCES, stageLabel, STAGES, suggestedTpl, timeline, TPL_LABEL, waLink, EXIT_LABEL,
+  coupleName, fillTemplate, isSales, quoteStep, reminders, si, SOURCES, stageLabel, STAGES, suggestedTpl, timeline, TPL_LABEL, waLink, EXIT_LABEL,
 } from '../../../shared/model'
 import { daysFrom, fmt, key, relDays, today } from '../../../shared/dates'
-import { changeDate, logMessage, markDone, moveStage, snooze } from '../lib/actions'
+import { changeDate, logMessage, markDone, moveStage, quoteYes, snooze } from '../lib/actions'
 import { openCouple, showToast, takeFocus } from '../lib/ui'
 import type { Couple, Source, StageId } from '../../../shared/types'
 import ExitDialog from './ExitDialog'
-import Arrow from './Arrow'
+import NextStep from './NextStep'
 
 type Path = 'names.0' | 'names.1' | 'email' | 'insta' | 'referrer' | 'venue' | 'city' | 'pkg' | 'notes' | 'dateAlt' | 'nextPlan' | 'meetingAt' | 'lastReplyAt' | 'designAt'
 
@@ -116,7 +116,7 @@ function SummaryBox({ c, kind }: { c: Couple; kind: 'sales' | 'design' }) {
 function Messages({ c, initial }: { c: Couple; initial: string | null }) {
   const { settings } = useStore()
   const [tpl, setTpl] = useState(initial || suggestedTpl(c, settings))
-  const [text, setText] = useState(() => fillTemplate(settings.tpl[tpl] ?? '', c))
+  const [text, setText] = useState(() => fillTemplate(settings.tpl[tpl] ?? '', c, settings.quoteUrl))
   const [phone, setPhone] = useState(c.phones[0]?.n ?? '')
   const [asked, setAsked] = useState<null | 'wa' | 'mail'>(null)
   const pills = useRef<HTMLDivElement>(null)
@@ -125,7 +125,7 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
     const box = pills.current!, on = box.querySelector('.on')
     if (on) box.scrollLeft += on.getBoundingClientRect().right - box.getBoundingClientRect().right
   }, [])
-  const pick = (t: string) => { setTpl(t); setText(fillTemplate(settings.tpl[t] ?? '', c)) }
+  const pick = (t: string) => { setTpl(t); setText(fillTemplate(settings.tpl[t] ?? '', c, settings.quoteUrl)) }
   const mail = `mailto:${c.email}?subject=${encodeURIComponent('צילום החתונה')}&body=${encodeURIComponent(text)}`
 
   return (
@@ -137,6 +137,7 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
       </div>
       <label className="sr" htmlFor="msg-text">טיוטת ההודעה</label>
       <textarea id="msg-text" rows={6} value={text} onChange={e => setText(e.target.value)} />
+      {tpl === 'quote' && !settings.quoteUrl && <p className="warn">חסר הקישור להצעת המחיר. מדביקים אותו פעם אחת ב<a href="#templates">מסך התבניות</a>, והוא נכנס להודעה לבד.</p>}
       {tpl === 'deliver' && !c.gallery.url && <p className="warn">חסר קישור לגלריה. אפשר להוסיף אותו למטה בחלק של המסירה.</p>}
       <div className="actions">
         {c.phones.length > 1 && (
@@ -173,6 +174,8 @@ function Contract({ c }: { c: Couple }) {
   const { settings } = useStore()
   const k = c.contract
   const set = (patch: Partial<Couple['contract']>) => saveCouple({ ...structuredClone(c), contract: { ...k, ...patch } }, { undoable: true })
+  // the contract waits for a yes to the price quote
+  const waiting = k.status === 'none' && isSales(c.stage) && c.stage !== 'contract' && !c.quote?.yesAt
   const label = { none: 'עוד לא נוצר', draft: 'טיוטה', sent: 'נשלח', signed: 'נחתם' }[k.status]
   // the link's token is made once and kept, so a link already sent keeps working
   const signLink = () => {
@@ -190,8 +193,10 @@ function Contract({ c }: { c: Couple }) {
         {k.sentAt && <> נשלח {fmt(k.sentAt)}</>}{k.signedAt && <> · נחתם {fmt(k.signedAt)}</>}</p>
       {k.review && <p className="warn">תאריך החתונה השתנה אחרי החתימה. כדאי לבדוק אם צריך תיקון לחוזה. <button className="link" onClick={() => set({ review: false })}>נבדק</button></p>}
       {k.text && k.status !== 'signed' && <textarea id="contract-text" rows={8} defaultValue={k.text} onBlur={e => set({ text: e.target.value })} aria-label="נוסח החוזה" />}
+      {waiting && <p className="hint">קודם שולחים הצעת מחיר. כשהזוג אומרים כן, אפשר להכין את החוזה.</p>}
       <div className="actions">
-        {k.status === 'none' && <button className="btn" onClick={() => set({ status: 'draft', text: fillTemplate(settings.contractTpl, c) })}>צור חוזה מהתבנית</button>}
+        {waiting && <button className="btn ghost" onClick={() => quoteYes(c)}>הזוג אמרו כן</button>}
+        {k.status === 'none' && !waiting && <button className="btn" onClick={() => set({ status: 'draft', text: fillTemplate(settings.contractTpl, c) })}>צור חוזה מהתבנית</button>}
         {k.text && k.status !== 'signed' && <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(k.text!).then(() => showToast('החוזה הועתק'), () => showToast('ההעתקה נחסמה'))}>העתק</button>}
         {k.status === 'draft' && <button className="btn" onClick={() => { saveCouple({ ...structuredClone(c), contract: { ...k, status: 'sent', sentAt: key(today()) } }); if (isSales(c.stage)) moveStage({ ...c, contract: { ...k, status: 'sent', sentAt: key(today()) } }, 'contract') }}>סמן שנשלח</button>}
         {k.text && k.status !== 'signed' && <button className="btn" onClick={signLink}>קישור לחתימה</button>}
@@ -209,7 +214,7 @@ export default function CoupleCard({ id }: { id: string }) {
   const c = couples.find(x => x.id === id)
   const [exit, setExit] = useState<null | 'lost' | 'cancelled'>(null)
   const [zoomShot, setZoomShot] = useState(false)
-  const [focus] = useState(takeFocus)
+  const [focus, setFocus] = useState(takeFocus)
   const box = useRef<HTMLDivElement>(null)
   const close = () => openCouple(null)
 
@@ -230,6 +235,7 @@ export default function CoupleCard({ id }: { id: string }) {
   const rems = reminders(c, settings)
   const tl = timeline(c, settings)
   const out = si(c.stage) < 0
+  const quote = quoteStep(c)
   const i = si(c.stage)
 
   const setStage = (s: StageId) => {
@@ -265,7 +271,7 @@ export default function CoupleCard({ id }: { id: string }) {
             <option value="lost">{EXIT_LABEL.lost}</option>
             <option value="cancelled">{EXIT_LABEL.cancelled}</option>
           </select>
-          {!out && i < STAGES.length - 1 && <button className="btn" onClick={() => moveStage(c, STAGES[i + 1].id)}><Arrow />{STAGES[i + 1].label}</button>}
+          {!out && <NextStep c={c} cls="btn" go={f => { setFocus(f); go(f.split(':')[0]) }} />}
           {!out && (isSales(c.stage)
             ? <button className="btn ghost" onClick={() => setExit('lost')}>לא נסגר</button>
             : c.stage !== 'delivered' && <button className="btn ghost" onClick={() => setExit('cancelled')}>ביטול חתונה</button>)}
@@ -296,6 +302,17 @@ export default function CoupleCard({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {quote && (
+          <section className="sec">
+            <h2>הצעת מחיר</h2>
+            <ol className="qsteps">
+              <li className={quote === 'send' ? 'now' : 'done'}>{c.quote?.sentAt ? `נשלחה ${fmt(c.quote.sentAt)}` : 'שולחים הצעת מחיר'}</li>
+              <li className={quote === 'wait' ? 'now' : quote === 'yes' ? 'done' : ''}>{quote === 'yes' ? `הזוג אמרו כן ${fmt(c.quote!.yesAt!)}` : 'מחכים לתשובה מהזוג'}</li>
+              <li className={quote === 'yes' ? 'now' : ''}>שולחים חוזה</li>
+            </ol>
           </section>
         )}
 

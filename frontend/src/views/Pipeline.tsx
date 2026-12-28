@@ -6,7 +6,7 @@ import { moveStage } from '../lib/actions'
 import { openCouple } from '../lib/ui'
 import type { Couple, StageId } from '../../../shared/types'
 import ExitDialog from './ExitDialog'
-import Arrow from './Arrow'
+import NextStep from './NextStep'
 
 export default function Pipeline() {
   const { couples, settings } = useStore()
@@ -59,16 +59,15 @@ export default function Pipeline() {
               {items.map(c => {
                 const late = reminders(c, settings).some(r => daysFrom(r.due) < 0) || (c.stage === 'lead' && !c.firstReplyAt && hoursSince(c.firstAt) > 24)
                 const w = parse(c.date)
-                const next = STAGES[si(c.stage) + 1]
                 return (
                   <article key={c.id} className={'kcard' + (late ? ' late' : '')} draggable onDragStart={e => e.dataTransfer.setData('text/plain', c.id)}>
                     <button className="kc-main" onClick={() => openCouple(c.id)}>
                       <strong>{coupleName(c)}</strong>
                       <small>{w ? `${fmt(w)}${daysFrom(w) >= 0 ? ` · עוד ${daysFrom(w)} ימים` : ''}` : 'אין תאריך'}</small>
-                      <small>{SOURCES[c.source]}{late && <span className="chip hot">באיחור</span>}</small>
+                      <small>{SOURCES[c.source]}{c.stage === 'meeting' && c.quote?.sentAt && !c.quote.yesAt && ' · הצעה נשלחה'}{late && <span className="chip hot">באיחור</span>}</small>
                     </button>
                     <div className="kc-act">
-                      {next && <button className="btn xs soft" title={'העבר ל' + next.label} onClick={() => moveStage(c, next.id)}><Arrow />{next.label}</button>}
+                      <NextStep c={c} cls="btn xs soft" go={f => openCouple(c.id, f)} />
                       {st.part === 'sales' && <button className="btn xs ghost" onClick={() => setExit(c)}>לא נסגר</button>}
                     </div>
                   </article>

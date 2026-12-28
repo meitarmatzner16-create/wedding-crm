@@ -53,6 +53,7 @@ export interface Couple {
   depositPaid?: boolean
   notes: string
   sums: { sales?: Summary; design?: Summary }
+  quote?: { sentAt?: string; yesAt?: string } // YYYY-MM-DD: price quote sent, couple said yes
   contract: {
     status: 'none' | 'draft' | 'sent' | 'signed'; sentAt?: string; signedAt?: string; text?: string; review?: boolean
     token?: string       // secret in the couple's signing link (backend/sign.ts)
@@ -76,5 +77,6 @@ export interface Settings {
   friday: boolean     // count Friday as a work day (Q1)
   sheetLink: string    // link to open the sheet itself
   photo?: string       // photographer's portrait, small JPEG data URL (shown in the header)
+  quoteUrl?: string    // link to the price quote PDF, put into the quote message
   signUrl?: string     // web-app address of the public signing page (apps-script-sign/)
 }

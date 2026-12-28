@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sheetLink: '',
   tpl: {
     first: 'היי {שמות}, תודה שפניתם אליי! שמחה לשמוע על החתונה. אשמח לקבוע שיחה קצרה או פגישה כדי להכיר ולספר לכם על החבילות. מתי נוח לכם?',
+    quote: 'היי {שמות}, הנה הצעת המחיר שלי: {הצעת מחיר}',
     follow: 'היי {שמות}, היה כיף להיפגש! רציתי לבדוק אם נשארו שאלות לגבי החבילות, ואם תרצו שאשמור לכם את {תאריך}.',
     contract: 'היי {שמות}, רק תזכורת עדינה לגבי החוזה ששלחתי. אם יש משהו שתרצו לשאול או לשנות, אני כאן. ברגע שהוא חתום, {תאריך} שמור לכם.',
     design: 'היי {שמות}, החתונה מתקרבת! הגיע הזמן לשיחת האיפיון שלנו, שבה נעבור על לוח הזמנים, האנשים החשובים והתמונות שחשובות לכם. מתי נוח לכם בשבועיים הקרובים?',
@@ -41,7 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 interface S { n: [string, string]; st: StageId; src: Source; d?: number | null; final?: boolean; first: number; reply?: number
   venue?: string; city?: string; guests?: number; pkg?: string; price?: number; phone?: string; insta?: string; email?: string
-  msg?: string; meeting?: number; sent?: number; closed?: number; notes?: string; ref?: string; alt?: string; lost?: string; sales?: string }
+  msg?: string; meeting?: number; quote?: number; sent?: number; closed?: number; notes?: string; ref?: string; alt?: string; lost?: string; sales?: string }
 
 const T = today()
 const day = (n: number) => key(addDays(T, n))
@@ -54,7 +55,7 @@ const rows: S[] = [
   { n: ['שירה', 'עומר'], st: 'lead', src: 'whatsapp', d: 141, first: -2, phone: '050-555-0143', msg: 'היי, קיבלנו את המספר שלך מחברה. חתונה ב-6 במאי בחיפה' , city: 'חיפה' },
   { n: ['שירה', 'עומר'], st: 'lead', src: 'instagram', d: 141, first: -1, insta: 'shira.omer', msg: 'שלחנו לך גם בוואטסאפ :) מתחתנים ב-6.5' },
   { n: ['ליאור', 'תמר'], st: 'contact', src: 'referral', ref: 'הדר (כלה מאוקטובר)', d: 253, first: -6, reply: -6, phone: '052-555-0187', venue: 'חוות אירועים בגליל', city: 'צפת', guests: 180 },
-  { n: ['יעל', 'רון'], st: 'meeting', src: 'instagram', d: 211, first: -20, reply: -20, meeting: -8, phone: '054-555-0110', venue: 'אולם בתל אביב', city: 'תל אביב', guests: 350, pkg: 'פרימיום', price: 14500,
+  { n: ['יעל', 'רון'], st: 'meeting', src: 'instagram', d: 211, first: -20, reply: -20, meeting: -8, quote: -7, phone: '054-555-0110', venue: 'אולם בתל אביב', city: 'תל אביב', guests: 350, pkg: 'פרימיום', price: 14500,
     sales: 'פגישה טובה. מתלבטים בין פרימיום לבסיס. חשוב להם צילומי טרום חתונה בים. מחכים לתשובה מההורים על התקציב.' },
   { n: ['הילה', 'עידו'], st: 'meeting', src: 'whatsapp', d: 274, first: -15, reply: -15, meeting: -6, phone: '053-555-0122', city: 'ירושלים', guests: 220, pkg: 'בסיס', price: 9800 },
   { n: ['אור', 'גיל'], st: 'contract', src: 'email', d: 155, first: -30, reply: -29, meeting: -14, sent: -7, email: 'or.gil@example.com', phone: '050-555-0175', venue: 'מתחם אירועים בשרון', city: 'כפר סבא', guests: 300, pkg: 'פרימיום', price: 14500 },
@@ -91,6 +92,7 @@ export function sampleCouples(): Couple[] {
     c.hist = [{ s: 'lead', at: time(r.first, 9) }]
     if (r.reply !== undefined) c.hist.push({ s: 'contact', at: time(r.reply, 13) })
     if (r.meeting !== undefined) { c.meetingAt = day(r.meeting); c.hist.push({ s: 'meeting', at: time(r.meeting, 18) }) }
+    if (r.quote !== undefined) c.quote = { sentAt: day(r.quote) }
     if (r.sales) c.sums.sales = { text: r.sales, at: time(r.meeting ?? 0, 20) }
     if (r.sent !== undefined) { c.contract = { status: 'sent', sentAt: day(r.sent) }; c.hist.push({ s: 'contract', at: time(r.sent, 11) }) }
     if (r.closed !== undefined) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromRow, H, toRow, type Row } from '../shared/rowmap'
-import { blankCouple, reminders } from '../shared/model'
+import { blankCouple, fillTemplate, quoteStep, reminders, suggestedTpl } from '../shared/model'
 import { addDays, addWorkdays, isWorkday, key, today } from '../shared/dates'
 import { DEFAULT_SETTINGS as S } from '../shared/seed'
 import { keepSignature, summaryHtml } from '../backend/main'
@@ -72,6 +72,18 @@ describe('approved rules', () => {
     expect(types(c)).toEqual([])
     c.lastReplyAt = d(-8) // the couple wrote back: the cycle starts over
     expect(types(c)).toEqual(['follow'])
+  })
+
+  it('price quote, then a yes, then the contract', () => {
+    const c = couple({ stage: 'meeting', meetingAt: d(-1) })
+    expect([quoteStep(c), suggestedTpl(c, S)]).toEqual(['send', 'quote'])
+    c.quote = { sentAt: d(0) }
+    expect([quoteStep(c), suggestedTpl(c, S)]).toEqual(['wait', 'follow'])
+    c.quote.yesAt = d(0)
+    expect(quoteStep(c)).toBe('yes')
+    expect(quoteStep(couple({ stage: 'contract' }))).toBe(null) // couples already past it are not sent back
+    expect(fromRow(toRow(c, S), S, c).quote).toEqual(c.quote) // survives a sheet round trip
+    expect(fillTemplate('{הצעת מחיר}', c, 'https://x.co')).toBe('https://x.co')
   })
 
   it('unsigned contract after 3 work days', () => {

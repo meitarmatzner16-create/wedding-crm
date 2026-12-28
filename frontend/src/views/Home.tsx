@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore, replaceCouples } from '../lib/store'
 import {
-  addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, sameCouple, si, SOURCES, stageLabel, type Reminder,
+  addWorkdaysLeft, allReminders, coupleName, mergeCouples, missingDate, quoteStep, sameCouple, si, SOURCES, stageLabel, type Reminder,
 } from '../../../shared/model'
 import { daysFrom, DAYS, fmt, fmtShort, fmtWait, hoursSince, key, parse, relDays, today } from '../../../shared/dates'
 import { markDone, snooze } from '../lib/actions'
@@ -80,11 +80,15 @@ function delivery(c: Couple, friday: boolean) {
 /** What there is to know now: sales meeting, contract and delivery, only those that apply. */
 function Now({ c, friday }: { c: Couple; friday: boolean }) {
   const d = delivery(c, friday)
+  const quote = quoteStep(c)
   return (
     <ul className="now">
       {c.sums.sales
         ? <li>יש סיכום פגישה</li>
         : c.meetingAt && si(c.stage) <= si('meeting') && <li className={c.meetingAt >= key(today()) ? 'warn-t' : ''}>פגישה {fmtShort(c.meetingAt)}</li>}
+      {quote === 'send' && <li>לשלוח הצעת מחיר</li>}
+      {quote === 'wait' && <li className="warn-t">הצעת מחיר נשלחה {fmtShort(c.quote!.sentAt)}</li>}
+      {quote === 'yes' && <li className="ok">אמרו כן, לשלוח חוזה</li>}
       {c.contract.status === 'signed' && <li>חוזה נחתם {fmtShort(c.contract.signedAt)}</li>}
       {c.contract.status === 'sent' && <li className="warn-t">חוזה נשלח {fmtShort(c.contract.sentAt)}</li>}
       {c.contract.status === 'draft' && <li>טיוטת חוזה</li>}

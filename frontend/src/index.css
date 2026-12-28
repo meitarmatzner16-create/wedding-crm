@@ -1,24 +1,24 @@
-/* White page, pale rose header fields, muted mauve accents, soft red only for what is late. */
+/* White page, light pink header fields, clear rose accents, coral red only for what is late. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #191517);
   --panel: light-dark(#ffffff, #221d20);
-  --ink: light-dark(#33292e, #eee6ea);
+  --ink: light-dark(#2b1f25, #eee6ea);
   --muted: light-dark(#6d5a64, #bda7b2);
-  --line: light-dark(#ece6e9, #372f33);
-  --line-strong: light-dark(#cfc4c9, #574b51);
-  --blush: light-dark(#f9f6f7, #272124);
-  --band: light-dark(#f4ecef, #2b2327);
+  --line: light-dark(#f0e6ea, #372f33);
+  --line-strong: light-dark(#d9c5cd, #574b51);
+  --blush: light-dark(#fff7f9, #272124);
+  --band: light-dark(#ffe9ef, #3a2230);
   --on-band: var(--ink);
-  --on-band-2: light-dark(#6d5a64, #bda7b2);
-  --acc: light-dark(#75495f, #dcb9c8);
+  --on-band-2: light-dark(#6d5a64, #d8bcc8);
+  --acc: light-dark(#bf3a68, #ffb3c9);
   --acc-ink: light-dark(#fff, #33091f);
-  --link: light-dark(#80506a, #dcb9c8);
-  --hot: light-dark(#ad4460, #e79fb2);
+  --link: light-dark(#b0335f, #ffb3c9);
+  --hot: light-dark(#cc3328, #ff9c8f);
   --hot-ink: light-dark(#fff, #33091f);
   --wa-ink: light-dark(#fff, #0f1a14);
-  --late-bg: light-dark(#faf1f3, #35262c);
-  --warn-bg: light-dark(#faf6ea, #2e2920);
+  --late-bg: light-dark(#fff0ed, #422420);
+  --warn-bg: light-dark(#fff7dd, #352c1d);
   --wa: light-dark(#1f6b48, #3ccf8e);
   --r: 10px;
 }
@@ -112,8 +112,8 @@ div.row-main { cursor: default }
 .btn:disabled { opacity: .45; cursor: not-allowed }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong) }
 .btn.ghost:hover { border-color: var(--ink); background: color-mix(in srgb, var(--panel) 60%, transparent) }
-.btn.soft { background: var(--late-bg); border-color: transparent; color: var(--link) }
-.btn.soft:hover { background: color-mix(in srgb, var(--late-bg) 80%, var(--link)) }
+.btn.soft { background: var(--band); border-color: transparent; color: var(--link) }
+.btn.soft:hover { background: color-mix(in srgb, var(--band) 85%, var(--link)) }
 .btn.sm { min-height: 38px; padding: 4px 14px; font-size: 15px }
 .btn.xs { min-height: 34px; padding: 2px 10px; font-size: 14px; font-weight: 600 }
 .btn.wa { background: var(--wa); border-color: var(--wa); color: var(--wa-ink) }
@@ -160,8 +160,8 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 
 /* board */
 .stages { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px }
-.stages button { border: 0; border-top: 4px solid light-dark(#b58fa2, #b394a2); background: none; padding: 8px 2px; text-align: start; cursor: pointer; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; min-height: 44px }
-.stages .sales { border-color: light-dark(#7fa0a7, #8fb0b6) }
+.stages button { border: 0; border-top: 4px solid light-dark(#f08bab, #ffa9c2); background: none; padding: 8px 2px; text-align: start; cursor: pointer; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; min-height: 44px }
+.stages .sales { border-color: light-dark(#3fb0c0, #7ed3df) }
 .stages button:hover { color: var(--ink) }
 .stages b { font-size: 22px; line-height: 1.2; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
 @media (max-width: 760px) { .stages { grid-template-columns: repeat(5, minmax(0, 1fr)) } .stages button { font-size: 13px; justify-content: flex-start } }
@@ -208,6 +208,10 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .sec { border-top: 1px solid var(--line); padding: 20px 0 }
 .sec:first-of-type { border-top: 0 }
 .sec h2 { font-size: 20px }
+.qsteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.qsteps li { border-top: 5px solid var(--line); padding-top: 8px; font-size: 15px; color: var(--muted) }
+.qsteps .done { border-color: color-mix(in srgb, var(--link) 45%, var(--line)) }
+.qsteps .now { border-color: var(--link); color: var(--ink); font-weight: 600 }
 .warn { background: var(--warn-bg); padding: 8px 12px; border-radius: 4px; font-size: 15px }
 .tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
 .tl li { display: flex; gap: 14px; padding: 7px 0; border-inline-start: 1px solid var(--line-strong); padding-inline-start: 16px; position: relative }
@@ -360,10 +364,10 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .status { --c: var(--muted); display: inline-block; font-weight: 600; font-size: 14px; white-space: nowrap; color: var(--c) }
 .status i { display: block; width: 96px; height: 4px; border-radius: 4px; background: var(--line); margin-top: 5px; overflow: hidden }
 .status i b { display: block; height: 100%; background: var(--c) }
-.s-new { --c: light-dark(#4a7078, #a3c4ca) }
-.s-wait { --c: light-dark(#80622f, #dcc08c) }
+.s-new { --c: light-dark(#0f7a8a, #7ed3df) }
+.s-wait { --c: light-dark(#9a5b00, #f5c469) }
 .s-ok { --c: var(--link) }
-.s-edit { --c: light-dark(#66658f, #bbbada) }
+.s-edit { --c: light-dark(#5b50c4, #bcb6ff) }
 .now { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5 }
 .ok { color: light-dark(#2f6b4f, #8fc7a8); font-weight: 600 }
 .warn-t { color: light-dark(#8a5a12, #e2b26a); font-weight: 600 }
