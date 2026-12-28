@@ -1,24 +1,24 @@
-/* White page, light blue header fields, blue accents, coral red only for what is late. */
+/* Warm plaster and stone, dark ink buttons, gold accents, wine red only for what is late. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #10171b);
-  --panel: light-dark(#ffffff, #182227);
-  --ink: light-dark(#14262f, #e6eff3);
-  --muted: light-dark(#55676f, #a3b6bf);
-  --line: light-dark(#dfeaf0, #2a383f);
-  --line-strong: light-dark(#bcd2de, #465a64);
-  --blush: light-dark(#f5fbfe, #1a262c);
-  --band: light-dark(#dff1fb, #1b3543);
+  --bg: light-dark(#f4efe8, #171411);
+  --panel: light-dark(#fbf9f5, #201c18);
+  --ink: light-dark(#1e1915, #efe7dc);
+  --muted: light-dark(#6a5f55, #b0a497);
+  --line: light-dark(#ddd3c6, #3a332c);
+  --line-strong: light-dark(#c4b7a6, #574d43);
+  --blush: light-dark(#ece4d8, #2c2620);
+  --band: light-dark(#eae1d4, #241f1a);
   --on-band: var(--ink);
-  --on-band-2: light-dark(#475c66, #b3cbd6);
-  --acc: light-dark(#14699a, #9bd4f2);
-  --acc-ink: light-dark(#fff, #0b2533);
-  --link: light-dark(#14699a, #9bd4f2);
-  --hot: light-dark(#cf3a2b, #ff9c8f);
-  --hot-ink: light-dark(#fff, #3a100b);
+  --on-band-2: light-dark(#6a5f55, #b0a497);
+  --acc: light-dark(#2b241e, #efe7dc);
+  --acc-ink: light-dark(#f8f3ec, #1e1915);
+  --link: light-dark(#8a6236, #d2b07a);
+  --hot: light-dark(#9b2d45, #e98a9b);
+  --hot-ink: light-dark(#fff, #1e1915);
   --wa-ink: light-dark(#fff, #0f1a14);
-  --late-bg: light-dark(#fff0ed, #422420);
-  --warn-bg: light-dark(#fff7dd, #352c1d);
+  --late-bg: light-dark(#f8e9e9, #33201f);
+  --warn-bg: light-dark(#f6ecd4, #352c1d);
   --wa: light-dark(#1f6b48, #3ccf8e);
   --r: 10px;
 }
@@ -75,7 +75,7 @@ img { max-width: 100% }
 /* layout */
 .wrap { max-width: 1240px; margin: auto; padding: 0 max(16px, 4vw) 56px }
 .wrap.wide { max-width: none }
-/* hero: a flat light blue field across the page; on home, her photo bleeds off the left edge */
+/* hero: a flat stone field across the page; on home, her photo bleeds off the left edge */
 .hero { position: relative; background: var(--band); color: var(--on-band); margin: 0 calc(-1 * max(16px, 4vw)) 28px; padding: 32px max(16px, 4vw); display: flex; flex-wrap: wrap; gap: 20px 48px; align-items: center; justify-content: space-between }
 .wrap:not(.wide) .hero { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 620px + 4vw)) }
 .meta { margin: 8px 0 0; color: var(--on-band-2) }
@@ -112,7 +112,7 @@ div.row-main { cursor: default }
 .btn:disabled { opacity: .45; cursor: not-allowed }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong) }
 .btn.ghost:hover { border-color: var(--ink); background: color-mix(in srgb, var(--panel) 60%, transparent) }
-.btn.soft { background: var(--band); border-color: transparent; color: var(--link) }
+.btn.soft { background: var(--band); border-color: transparent; color: var(--ink) }
 .btn.soft:hover { background: color-mix(in srgb, var(--band) 85%, var(--link)) }
 .btn.sm { min-height: 38px; padding: 4px 14px; font-size: 15px }
 .btn.xs { min-height: 34px; padding: 2px 10px; font-size: 14px; font-weight: 600 }
@@ -160,8 +160,8 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 
 /* board */
 .stages { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px }
-.stages button { border: 0; border-top: 4px solid light-dark(#2b86b9, #9bd4f2); background: none; padding: 8px 2px; text-align: start; cursor: pointer; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; min-height: 44px }
-.stages .sales { border-color: light-dark(#8fcdec, #5b9dbd) }
+.stages button { border: 0; border-top: 4px solid light-dark(#8a6236, #d2b07a); background: none; padding: 8px 2px; text-align: start; cursor: pointer; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; min-height: 44px }
+.stages .sales { border-color: light-dark(#c4b7a6, #6d6153) }
 .stages button:hover { color: var(--ink) }
 .stages b { font-size: 22px; line-height: 1.2; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
 @media (max-width: 760px) { .stages { grid-template-columns: repeat(5, minmax(0, 1fr)) } .stages button { font-size: 13px; justify-content: flex-start } }
@@ -174,7 +174,7 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .col-k h2 { font-size: 16px; display: flex; gap: 8px; align-items: baseline; margin: 2px 4px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line) }
 .col-k h2 .no { color: var(--link); font-variant-numeric: tabular-nums; font-weight: 400 }
 .col-k h2 span:last-child { color: var(--muted); font-weight: 600; margin-inline-start: auto; font-size: 14px }
-.kcard { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: grab; box-shadow: 0 1px 2px rgb(12 30 40 / .04) }
+.kcard { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: grab; box-shadow: 0 1px 2px rgb(30 22 16 / .04) }
 .kcard:hover { border-color: var(--line-strong) }
 .kcard.late { border-color: var(--hot) }
 .kc-main { display: flex; flex-direction: column; gap: 2px; width: 100%; background: none; border: 0; text-align: start; padding: 10px 12px 4px; cursor: pointer }
@@ -186,8 +186,8 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .out { max-width: 700px }
 
 /* card sheet */
-.sheet-bg { position: fixed; inset: 0; background: rgb(12 30 40 / .42); z-index: 40; display: flex; justify-content: flex-end }
-.sheet { background: var(--bg); width: min(720px, 100%); height: 100%; overflow-y: auto; padding: 0 24px 60px; box-shadow: 0 0 60px rgb(12 30 40 / .3); outline: none }
+.sheet-bg { position: fixed; inset: 0; background: rgb(30 22 16 / .42); z-index: 40; display: flex; justify-content: flex-end }
+.sheet { background: var(--bg); width: min(720px, 100%); height: 100%; overflow-y: auto; padding: 0 24px 60px; box-shadow: 0 0 60px rgb(30 22 16 / .3); outline: none }
 .sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; position: sticky; top: 0; background: var(--band); color: var(--on-band); margin: 0 -24px; padding: 20px 24px 0; z-index: 2 }
 .jump { grid-column: 1 / -1; display: flex; gap: 20px; scrollbar-width: none }
 .jump button { flex: none; background: none; border: 0; padding: 8px 0; min-height: 44px; color: var(--on-band-2); cursor: pointer; font-weight: 500 }
@@ -236,8 +236,8 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .contract textarea { margin-top: 8px; font-size: 15px }
 
 /* modal + toast */
-.modal { position: fixed; inset: 0; background: rgb(12 30 40 / .5); z-index: 60; display: grid; place-items: center; padding: 16px }
-.modal-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 26px; width: min(480px, 100%); display: grid; gap: 12px; box-shadow: 0 30px 80px -30px rgb(12 30 40 / .5) }
+.modal { position: fixed; inset: 0; background: rgb(30 22 16 / .5); z-index: 60; display: grid; place-items: center; padding: 16px }
+.modal-box { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 26px; width: min(480px, 100%); display: grid; gap: 12px; box-shadow: 0 30px 80px -30px rgb(30 22 16 / .5) }
 .modal-box h2 { font-size: 26px; line-height: 1.15 }
 .choices { display: flex; flex-wrap: wrap; gap: 8px }
 .choice { border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; display: flex; align-items: center }
@@ -268,7 +268,7 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 /* image upload */
 .top-in .nav { margin-inline-start: auto }
 @media (max-width: 700px) {
-  .shot-btn { position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); inset-inline-end: 16px; width: 60px; height: 60px; border-radius: 50%; padding: 0; z-index: 35; box-shadow: 0 10px 24px -6px rgb(12 30 40 / .45) }
+  .shot-btn { position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); inset-inline-end: 16px; width: 60px; height: 60px; border-radius: 50%; padding: 0; z-index: 35; box-shadow: 0 10px 24px -6px rgb(30 22 16 / .45) }
   .shot-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .shot-btn svg { width: 26px; height: 26px }
 }
@@ -364,10 +364,10 @@ label.check input { width: 22px; min-height: 22px; height: 22px; accent-color: v
 .status { --c: var(--muted); display: inline-block; font-weight: 600; font-size: 14px; white-space: nowrap; color: var(--c) }
 .status i { display: block; width: 96px; height: 4px; border-radius: 4px; background: var(--line); margin-top: 5px; overflow: hidden }
 .status i b { display: block; height: 100%; background: var(--c) }
-.s-new { --c: light-dark(#2c7a4b, #8fd6a8) }
-.s-wait { --c: light-dark(#9a5b00, #f5c469) }
-.s-ok { --c: var(--link) }
-.s-edit { --c: light-dark(#5b50c4, #bcb6ff) }
+.s-new { --c: light-dark(#2f6b4f, #8fc7a8) }
+.s-wait { --c: light-dark(#8a5a12, #e2b26a) }
+.s-ok { --c: light-dark(#3a4f7a, #9fb2e0) }
+.s-edit { --c: light-dark(#6a4a7f, #c6a8e0) }
 .now { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5 }
 .ok { color: light-dark(#2f6b4f, #8fc7a8); font-weight: 600 }
 .warn-t { color: light-dark(#8a5a12, #e2b26a); font-weight: 600 }
