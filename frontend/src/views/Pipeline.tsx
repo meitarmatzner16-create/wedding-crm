@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { coupleName, reminders, si, SOURCES, STAGES, EXIT_LABEL } from '../../../shared/model'
 import { daysFrom, fmt, hoursSince, parse } from '../../../shared/dates'
@@ -13,6 +13,7 @@ export default function Pipeline() {
   const [over, setOver] = useState<StageId | null>(null)
   const [exit, setExit] = useState<Couple | null>(null)
   const [showOut, setShowOut] = useState(false)
+  const board = useRef<HTMLDivElement>(null)
   const byId = new Map(couples.map(c => [c.id, c]))
 
   const active = couples.filter(c => si(c.stage) >= 0)
@@ -40,14 +41,21 @@ export default function Pipeline() {
         </div>
       </section>
 
-      <div className="board" role="list">
+      <nav className="stages" aria-label="מעבר לשלב">
+        {STAGES.map((st, k) => (
+          <button key={st.id} className={st.part} onClick={() => board.current?.children[k].scrollIntoView({ inline: 'start', block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+            <b>{active.filter(c => c.stage === st.id).length}</b>{st.label}
+          </button>
+        ))}
+      </nav>
+      <div className="board" role="list" ref={board}>
         {STAGES.map(st => {
           const items = active.filter(c => c.stage === st.id).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'))
           return (
             <section key={st.id} className={`col-k ${st.part}${over === st.id ? ' over' : ''}`} role="listitem"
               onDragOver={e => { e.preventDefault(); setOver(st.id) }} onDragLeave={() => setOver(null)}
               onDrop={e => drop(st.id, e.dataTransfer.getData('text/plain'))}>
-              <h2><span className="no" aria-hidden="true">{String(STAGES.indexOf(st) + 1).padStart(2, '0')}</span> {st.label} <span>{items.length}</span></h2>
+              <h2>{st.label} <span>{items.length}</span></h2>
               {items.map(c => {
                 const late = reminders(c, settings).some(r => daysFrom(r.due) < 0) || (c.stage === 'lead' && !c.firstReplyAt && hoursSince(c.firstAt) > 24)
                 const w = parse(c.date)
@@ -57,10 +65,10 @@ export default function Pipeline() {
                     <button className="kc-main" onClick={() => openCouple(c.id)}>
                       <strong>{coupleName(c)}</strong>
                       <small>{w ? `${fmt(w)}${daysFrom(w) >= 0 ? ` · עוד ${daysFrom(w)} ימים` : ''}` : 'אין תאריך'}</small>
-                      <small><span className={'chip ch-' + c.source}>{SOURCES[c.source]}</span>{late && <span className="chip hot">באיחור</span>}</small>
+                      <small>{SOURCES[c.source]}{late && <span className="chip hot">באיחור</span>}</small>
                     </button>
                     <div className="kc-act">
-                      {next && <button className="btn xs" title={'העבר ל' + next.label} onClick={() => moveStage(c, next.id)}><Arrow />{next.label}</button>}
+                      {next && <button className="btn xs soft" title={'העבר ל' + next.label} onClick={() => moveStage(c, next.id)}><Arrow />{next.label}</button>}
                       {st.part === 'sales' && <button className="btn xs ghost" onClick={() => setExit(c)}>לא נסגר</button>}
                     </div>
                   </article>

@@ -119,12 +119,18 @@ function Messages({ c, initial }: { c: Couple; initial: string | null }) {
   const [text, setText] = useState(() => fillTemplate(settings.tpl[tpl] ?? '', c))
   const [phone, setPhone] = useState(c.phones[0]?.n ?? '')
   const [asked, setAsked] = useState<null | 'wa' | 'mail'>(null)
+  const pills = useRef<HTMLDivElement>(null)
+  // bring the preselected template into view, it can be past the edge of the row
+  useEffect(() => {
+    const box = pills.current!, on = box.querySelector('.on')
+    if (on) box.scrollLeft += on.getBoundingClientRect().right - box.getBoundingClientRect().right
+  }, [])
   const pick = (t: string) => { setTpl(t); setText(fillTemplate(settings.tpl[t] ?? '', c)) }
   const mail = `mailto:${c.email}?subject=${encodeURIComponent('צילום החתונה')}&body=${encodeURIComponent(text)}`
 
   return (
     <div className="msgs">
-      <div className="tpl-pick scroll">
+      <div className="tpl-pick scroll" ref={pills}>
         {Object.keys(TPL_LABEL).map(t => (
           <button key={t} className={'pill' + (t === tpl ? ' on' : '')} onClick={() => pick(t)} aria-pressed={t === tpl}>{TPL_LABEL[t]}</button>
         ))}
@@ -218,6 +224,8 @@ export default function CoupleCard({ id }: { id: string }) {
     else box.current?.focus()
   }, [focus])
 
+  const go = (sec: string) => box.current?.querySelector('#sec-' + sec)?.scrollIntoView({ block: 'start' })
+
   if (!c) return null
   const rems = reminders(c, settings)
   const tl = timeline(c, settings)
@@ -239,6 +247,15 @@ export default function CoupleCard({ id }: { id: string }) {
             <p className="muted">{c.date && c.dateFinal ? `${fmt(c.date)} · ${relDays(new Date(c.date + 'T00:00'))}` : c.dateAlt || 'אין תאריך'}{c.venue && ` · ${c.venue}`}</p>
           </div>
           <button className="x" onClick={close} aria-label="סגירה">×</button>
+          <nav className="jump scroll" aria-label="מעבר לחלק בכרטיס">
+            <button onClick={() => go('msg')}>הודעה</button>
+            {tl.length > 0 && <button onClick={() => go('tl')}>ציר הזמן</button>}
+            <button onClick={() => go('details')}>פרטים</button>
+            <button onClick={() => go('sales')}>סיכומים</button>
+            <button onClick={() => go('contract')}>חוזה</button>
+            {i >= si('wedding') && <button onClick={() => go('gallery')}>מסירה</button>}
+            <button onClick={() => go('hist')}>היסטוריה</button>
+          </nav>
         </header>
 
         <div className="stage-bar">
@@ -301,7 +318,7 @@ export default function CoupleCard({ id }: { id: string }) {
         </section>
 
         {tl.length > 0 && (
-          <section className="sec">
+          <section className="sec" id="sec-tl">
             <h2>ציר הזמן</h2>
             <p className="hint">מחושב מתאריך החתונה. שינוי התאריך מעדכן הכול. ימי עבודה: ראשון עד חמישי{settings.friday ? ' ושישי' : ''}, בלי חגים וערבי חג.</p>
             <ol className="tl">
@@ -364,13 +381,13 @@ export default function CoupleCard({ id }: { id: string }) {
           </section>
         )}
 
-        <section className="sec">
+        <section className="sec" id="sec-contract">
           <h2>חוזה</h2>
           <Contract c={c} />
         </section>
 
         {i >= si('wedding') && (
-          <section className="sec">
+          <section className="sec" id="sec-gallery">
             <h2>מסירת התמונות</h2>
             <div className="fields">
               <label className="wide">קישור לגלריה
@@ -383,7 +400,7 @@ export default function CoupleCard({ id }: { id: string }) {
           </section>
         )}
 
-        <section className="sec">
+        <section className="sec" id="sec-hist">
           <h2>היסטוריה</h2>
           <ul className="plain hist">
             <li>פנייה ראשונה: {fmt(new Date(c.firstAt))}</li>

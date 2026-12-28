@@ -65,7 +65,7 @@ export default function App() {
   const pick = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const f = () => { setView(fromHash()); openCouple(null) }
+    const f = () => { setView(fromHash()); openCouple(null); scrollTo(0, 0) }
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])

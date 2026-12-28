@@ -24,17 +24,17 @@ export default function Templates() {
           <section className="panel">
             <h2>הודעות לזוגות</h2>
             <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה} {גלריה}'}</p>
-            {Object.entries(TPL_LABEL).map(([k, label]) => (
+            <div className="tpls">{Object.entries(TPL_LABEL).map(([k, label]) => (
               <label key={k} className="tpl">{label}
-                <textarea id={'tpl-' + k} rows={4} defaultValue={settings.tpl[k]} onBlur={e => e.target.value !== settings.tpl[k] && set({ tpl: { ...settings.tpl, [k]: e.target.value } })} />
+                <textarea id={'tpl-' + k} rows={6} defaultValue={settings.tpl[k]} onBlur={e => e.target.value !== settings.tpl[k] && set({ tpl: { ...settings.tpl, [k]: e.target.value } })} />
               </label>
-            ))}
+            ))}</div>
           </section>
           <section className="panel">
             <h2>תבנית חוזה</h2>
             <p className="hint">אפשר להשתמש ב: {'{שמות} {תאריך} {מקום} {חבילה} {מחיר} {מקדמה} {יתרה}'}</p>
             <textarea id="tpl-contract" rows={14} defaultValue={settings.contractTpl} onBlur={e => e.target.value !== settings.contractTpl && set({ contractTpl: e.target.value })} aria-label="תבנית חוזה" />
-            <label>כתובת דף החתימה
+            <label className="tpl">כתובת דף החתימה
               <input id="s-signurl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" defaultValue={settings.signUrl ?? ''}
                 onBlur={e => { const v = e.target.value.trim(); if (v !== (settings.signUrl ?? '')) set({ signUrl: v }) }} />
             </label>
@@ -49,7 +49,7 @@ export default function Templates() {
         <aside className="col">
           <section className="panel">
             <h2>זמני תזכורות</h2>
-                        <div className="fields one">
+            <div className="fields one">
               <label>חוזה לא חתום: תזכורת אחרי (ימי עבודה)
                 <input id="s-ncontract" type="number" min={1} max={60} defaultValue={settings.nContract} onBlur={e => +e.target.value !== settings.nContract && set({ nContract: Math.max(1, +e.target.value || 3) })} />
               </label>
